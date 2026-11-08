@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal, computed } from '@angular/core';
+import { Component, OnInit, HostListener, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import {
@@ -46,6 +46,7 @@ export class RoadmapBuilderComponent implements OnInit {
   dialogMode = signal<DialogMode>(null);
   showPriorityPanel = signal(false);
   showChecksPanel = signal(false);
+  openActionMenuKey = signal<string | null>(null);
 
   // Inline Editing
   editingTarget = signal<EditTarget>(null);
@@ -1170,5 +1171,47 @@ export class RoadmapBuilderComponent implements OnInit {
   clearResourceModal(): void {
     this.resourceModalUrl.set('');
     this.saveResourceModal();
+  }
+
+  // --- Compact Action Menu Helpers ---
+
+  toggleActionMenu(key: string, event: MouseEvent): void {
+    event.stopPropagation();
+    this.openActionMenuKey.update(current => (current === key ? null : key));
+  }
+
+  closeActionMenu(): void {
+    if (this.openActionMenuKey() !== null) {
+      this.openActionMenuKey.set(null);
+    }
+  }
+
+  isLevelMenuOpen(level: Level): boolean {
+    const key = this.openActionMenuKey();
+    if (!key) return false;
+    if (key === 'level-' + level.id) return true;
+    return (level.stages || []).some(stage => this.isStageMenuOpen(stage));
+  }
+
+  isStageMenuOpen(stage: RoadmapStage): boolean {
+    const key = this.openActionMenuKey();
+    if (!key) return false;
+    if (key === 'stage-' + stage.id) return true;
+    return (stage.tasks || []).some(st => key === 'task-' + st.id);
+  }
+
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: MouseEvent): void {
+    if (!this.openActionMenuKey()) return;
+    const target = event.target as HTMLElement | null;
+    if (target && target.closest('.action-menu-container')) {
+      return;
+    }
+    this.closeActionMenu();
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscapeKey(): void {
+    this.closeActionMenu();
   }
 }

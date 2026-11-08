@@ -167,10 +167,8 @@
     <!-- Four-Section Column Header Bar (Desktop/Tablet) -->
     <div class="builder-columns-bar">
       <div class="col-header col-movement">Movement</div>
-      <div class="builder-columns-inner">
-        <div class="col-header col-content">Roadmap Content &amp; Step Configuration</div>
-        <div class="col-header col-actions">Actions</div>
-      </div>
+      <div class="col-header col-content">Roadmap Content &amp; Step Configuration</div>
+      <div class="col-header col-actions">Actions</div>
       <div class="col-header col-percentage">Percentage</div>
     </div>
 
@@ -178,9 +176,9 @@
     <div class="levels-list">
       @for (level of roadmap()?.levels; track level.id; let levelIdx = $index; let isFirstLevel = $first; let
       isLastLevel = $last) {
-      <section class="level-card">
-        <!-- Level Item Row: Movement | Level Content | Percentage -->
-        <div class="item-row level-item-row">
+      <section class="level-card" [class.has-open-menu]="isLevelMenuOpen(level)">
+        <!-- Level Item Row: Movement | Level Content | Actions | Percentage -->
+        <div class="item-row level-item-row" [class.has-open-menu]="openActionMenuKey() === 'level-' + level.id">
           <!-- Movement Column (Outside Level Card) -->
           <div class="cell-move" [attr.aria-label]="'Movement controls for Level ' + (levelIdx + 1)">
             <div class="move-control-box level-move-box" title="Move Level {{ levelIdx + 1 }}">
@@ -249,22 +247,63 @@
                 </div>
                 }
               </div>
+            </div>
+          </div>
 
-              <!-- Section 4: Actions (Uniform Triplet: [+ Add], [✎ Edit], [🗑 Delete]) -->
-              <div class="sec-actions level-actions-sec">
-                <button type="button" class="btn-action btn-action-add" (click)="openAddStage(level.id)"
-                  title="Add a new stage to this level">
-                  + Stage
+          <!-- Actions Column (Outside Level Card) -->
+          <div class="cell-actions" [attr.aria-label]="'Actions for Level ' + (levelIdx + 1)"
+            (mousedown)="$event.stopPropagation()" (pointerdown)="$event.stopPropagation()">
+            <div class="action-control-box level-actions-box action-menu-container">
+              <button type="button" class="btn-action-menu-trigger"
+                [class.active]="openActionMenuKey() === 'level-' + level.id"
+                [attr.aria-expanded]="openActionMenuKey() === 'level-' + level.id"
+                aria-haspopup="menu"
+                (click)="toggleActionMenu('level-' + level.id, $event)"
+                title="Level actions"
+                [attr.aria-label]="'Actions menu for ' + level.name">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="1.25"></circle>
+                  <circle cx="12" cy="5" r="1.25"></circle>
+                  <circle cx="12" cy="19" r="1.25"></circle>
+                </svg>
+              </button>
+
+              @if (openActionMenuKey() === 'level-' + level.id) {
+              <div class="action-dropdown-menu" role="menu" [attr.aria-label]="'Actions for ' + level.name">
+                <button type="button" class="action-menu-item" role="menuitem"
+                  (click)="closeActionMenu(); startEditLevel(level)">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path>
+                    <path d="m15 5 4 4"></path>
+                  </svg>
+                  <span>Edit</span>
                 </button>
-                <button type="button" class="btn-action btn-action-edit" (click)="startEditLevel(level)"
-                  title="Edit level properties">
-                  Edit
+                <button type="button" class="action-menu-item action-menu-item-danger" role="menuitem"
+                  (click)="closeActionMenu(); deleteLevel(level.id)">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 6h18"></path>
+                    <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path>
+                    <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path>
+                    <line x1="10" x2="10" y1="11" y2="17"></line>
+                    <line x1="14" x2="14" y1="11" y2="17"></line>
+                  </svg>
+                  <span>Delete</span>
                 </button>
-                <button type="button" class="btn-action btn-action-delete" (click)="deleteLevel(level.id)"
-                  title="Delete level">
-                  Delete
+                <div class="action-menu-divider" role="separator"></div>
+                <button type="button" class="action-menu-item action-menu-item-add" role="menuitem"
+                  (click)="closeActionMenu(); openAddStage(level.id)">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M5 12h14"></path>
+                    <path d="M12 5v14"></path>
+                  </svg>
+                  <span>Add Step</span>
                 </button>
               </div>
+              }
             </div>
           </div>
 
@@ -301,12 +340,12 @@
 
           @for (stage of level.stages; track stage.id; let stageIdx = $index; let isFirstStage = $first; let isLastStage
           = $last) {
-          <div class="stage-card" cdkDrag [cdkDragData]="stage">
+          <div class="stage-card" [class.has-open-menu]="isStageMenuOpen(stage)" cdkDrag [cdkDragData]="stage">
             <!-- Stage Drag Placeholder -->
             <div class="stage-drag-placeholder" *cdkDragPlaceholder></div>
 
-            <!-- Stage Item Row: Movement | Stage Content | Percentage -->
-            <div class="item-row stage-item-row">
+            <!-- Stage Item Row: Movement | Stage Content | Actions | Percentage -->
+            <div class="item-row stage-item-row" [class.has-open-menu]="openActionMenuKey() === 'stage-' + stage.id">
               <!-- Movement Column (Outside Stage Card) -->
               <div class="cell-move" [attr.aria-label]="'Movement controls for Stage ' + (stageIdx + 1)">
                 <div class="move-control-box stage-move-box" title="Move Stage {{ stageIdx + 1 }}">
@@ -401,22 +440,64 @@
                     </div>
                     }
                   </div>
+                </div>
+              </div>
 
-                  <!-- Section 4: Actions (Uniform Triplet: [+ Add], [✎ Edit], [🗑 Delete]) -->
-                  <div class="sec-actions stage-actions-sec">
-                    <button type="button" class="btn-action btn-action-add sm" (click)="openAddTaskDialog(stage.id)"
-                      title="Add a new step/task to this stage">
-                      + Step
+              <!-- Actions Column (Outside Stage Card) -->
+              <div class="cell-actions" [attr.aria-label]="'Actions for Step ' + (stageIdx + 1)"
+                (mousedown)="$event.stopPropagation()" (pointerdown)="$event.stopPropagation()">
+                <div class="action-control-box stage-actions-box action-menu-container">
+                  <button type="button" class="btn-action-menu-trigger sm"
+                    [class.active]="openActionMenuKey() === 'stage-' + stage.id"
+                    [attr.aria-expanded]="openActionMenuKey() === 'stage-' + stage.id"
+                    aria-haspopup="menu"
+                    (click)="toggleActionMenu('stage-' + stage.id, $event)"
+                    title="Step actions"
+                    [attr.aria-label]="'Actions menu for ' + (stage.name || 'Step ' + (stageIdx + 1))">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                      stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <circle cx="12" cy="12" r="1.25"></circle>
+                      <circle cx="12" cy="5" r="1.25"></circle>
+                      <circle cx="12" cy="19" r="1.25"></circle>
+                    </svg>
+                  </button>
+
+                  @if (openActionMenuKey() === 'stage-' + stage.id) {
+                  <div class="action-dropdown-menu" role="menu"
+                    [attr.aria-label]="'Actions for ' + (stage.name || 'Step ' + (stageIdx + 1))">
+                    <button type="button" class="action-menu-item" role="menuitem"
+                      (click)="closeActionMenu(); startEditStage(stage)">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path>
+                        <path d="m15 5 4 4"></path>
+                      </svg>
+                      <span>Edit</span>
                     </button>
-                    <button type="button" class="btn-action btn-action-edit sm" (click)="startEditStage(stage)"
-                      title="Edit stage code and name">
-                      Edit
+                    <button type="button" class="action-menu-item action-menu-item-danger" role="menuitem"
+                      (click)="closeActionMenu(); deleteStage(stage.id)">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M3 6h18"></path>
+                        <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path>
+                        <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path>
+                        <line x1="10" x2="10" y1="11" y2="17"></line>
+                        <line x1="14" x2="14" y1="11" y2="17"></line>
+                      </svg>
+                      <span>Delete</span>
                     </button>
-                    <button type="button" class="btn-action btn-action-delete sm" (click)="deleteStage(stage.id)"
-                      title="Delete stage">
-                      Delete
+                    <div class="action-menu-divider" role="separator"></div>
+                    <button type="button" class="action-menu-item action-menu-item-add" role="menuitem"
+                      (click)="closeActionMenu(); openAddTaskDialog(stage.id)">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M5 12h14"></path>
+                        <path d="M12 5v14"></path>
+                      </svg>
+                      <span>Add Task</span>
                     </button>
                   </div>
+                  }
                 </div>
               </div>
 
@@ -455,10 +536,7 @@
                   <div class="empty-tasks-row" cdkDropList [id]="'stage-tasks-' + stage.id"
                     [cdkDropListData]="stage.tasks" [cdkDropListConnectedTo]="allStageDropListIds()"
                     (cdkDropListDropped)="onTaskDrop($event, stage)">
-                    <span class="empty-tasks-text">No steps yet. Drop steps here or</span>
-                    <button type="button" class="btn-text btn-add-task-link" (click)="openAddTaskDialog(stage.id)">
-                      + Add Step
-                    </button>
+                    <span class="empty-tasks-text">No tasks yet. Drop tasks here.</span>
                   </div>
                 </div>
               </div>
@@ -468,12 +546,13 @@
 
                 @for (st of stage.tasks; track st.id; let taskIdx = $index; let isFirstTask = $first; let isLastTask =
                 $last) {
-                <div class="task-card" [class.main-task-row]="st.isMain" cdkDrag [cdkDragData]="st">
+                <div class="task-card" [class.main-task-row]="st.isMain"
+                  [class.has-open-menu]="openActionMenuKey() === 'task-' + st.id" cdkDrag [cdkDragData]="st">
                   <!-- Task Drag Placeholder -->
                   <div class="task-drag-placeholder" *cdkDragPlaceholder></div>
 
-                  <!-- Task Item Row: Movement | Task Content | Percentage -->
-                  <div class="item-row task-item-row">
+                  <!-- Task Item Row: Movement | Task Content | Actions | Percentage -->
+                  <div class="item-row task-item-row" [class.has-open-menu]="openActionMenuKey() === 'task-' + st.id">
                     <!-- Movement Column (Outside Task Card) -->
                     <div class="cell-move" [attr.aria-label]="'Movement controls for Step ' + (taskIdx + 1)">
                       <div class="move-control-box task-move-box" [class.main-task]="st.isMain"
@@ -532,22 +611,54 @@
                             }
                           </div>
                         </div>
+                      </div>
+                    </div>
 
-                        <!-- Section 4: Actions (Uniform Triplet: [+ Add], [✎ Edit], [🗑 Delete]) -->
-                        <div class="sec-actions task-actions-sec">
-                          <button type="button" class="btn-action btn-action-add xs"
-                            (click)="openAddTaskDialog(stage.id)" title="Add another step to this stage">
-                            + Step
+                    <!-- Actions Column (Outside Task Card) -->
+                    <div class="cell-actions" [attr.aria-label]="'Actions for Task ' + (taskIdx + 1)"
+                      (mousedown)="$event.stopPropagation()" (pointerdown)="$event.stopPropagation()">
+                      <div class="action-control-box task-actions-box action-menu-container">
+                        <button type="button" class="btn-action-menu-trigger xs"
+                          [class.active]="openActionMenuKey() === 'task-' + st.id"
+                          [attr.aria-expanded]="openActionMenuKey() === 'task-' + st.id"
+                          aria-haspopup="menu"
+                          (click)="toggleActionMenu('task-' + st.id, $event)"
+                          title="Task actions"
+                          [attr.aria-label]="'Actions menu for ' + st.task.title">
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="12" cy="12" r="1.25"></circle>
+                            <circle cx="12" cy="5" r="1.25"></circle>
+                            <circle cx="12" cy="19" r="1.25"></circle>
+                          </svg>
+                        </button>
+
+                        @if (openActionMenuKey() === 'task-' + st.id) {
+                        <div class="action-dropdown-menu" role="menu"
+                          [attr.aria-label]="'Actions for ' + st.task.title">
+                          <button type="button" class="action-menu-item" role="menuitem"
+                            (click)="closeActionMenu(); openEditTaskDialog(st, stage.id)">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                              stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                              <path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path>
+                              <path d="m15 5 4 4"></path>
+                            </svg>
+                            <span>Edit</span>
                           </button>
-                          <button type="button" class="btn-action btn-action-edit xs"
-                            (click)="openEditTaskDialog(st, stage.id)" title="Edit step details & criteria">
-                            Edit
-                          </button>
-                          <button type="button" class="btn-action btn-action-delete xs"
-                            (click)="removeTask(stage.id, st.task.id)" title="Remove step from stage">
-                            Delete
+                          <button type="button" class="action-menu-item action-menu-item-danger" role="menuitem"
+                            (click)="closeActionMenu(); removeTask(stage.id, st.task.id)">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                              stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                              <path d="M3 6h18"></path>
+                              <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path>
+                              <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path>
+                              <line x1="10" x2="10" y1="11" y2="17"></line>
+                              <line x1="14" x2="14" y1="11" y2="17"></line>
+                            </svg>
+                            <span>Delete</span>
                           </button>
                         </div>
+                        }
                       </div>
                     </div>
 
@@ -581,26 +692,15 @@
                 </div>
                 }
               </div>
-
-              <!-- Quick add step trigger at bottom of stage tasks -->
-              <div class="item-row stage-helper-row">
-                <div class="cell-content">
-                  <div class="stage-footer">
-                    <button type="button" class="btn-text btn-add-task-link" (click)="openAddTaskDialog(stage.id)">
-                      + Add Step to {{ stage.name || 'Stage' }}
-                    </button>
-                  </div>
-                </div>
-              </div>
               }
             </div>
           </div>
           }
 
-          <!-- Inline Add Stage Form or Trigger Button -->
+          <!-- Inline Add Stage Form -->
+          @if (addingStageLevelId() === level.id) {
           <div class="item-row stages-helper-row">
             <div class="cell-content">
-              @if (addingStageLevelId() === level.id) {
               <div class="inline-add-card stage-add-card">
                 <div class="inline-add-row">
                   <input type="text" class="form-input stage-code-input" placeholder="Code (e.g. S-01)"
@@ -639,13 +739,9 @@
                   </button>
                 </div>
               </div>
-              } @else {
-              <button type="button" class="btn-add-stage" (click)="openAddStage(level.id)">
-                + Add Step to {{ level.name }}
-              </button>
-              }
             </div>
           </div>
+          }
         </div>
       </section>
       }
