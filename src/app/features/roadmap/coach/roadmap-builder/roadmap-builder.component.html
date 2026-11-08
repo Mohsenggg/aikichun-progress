@@ -161,31 +161,85 @@
     <!-- Four-Section Column Header Bar (Desktop/Tablet) -->
     <div class="builder-columns-bar">
       <div class="col-header col-movement">Movement</div>
-      <div class="col-header col-content">Roadmap Content &amp; Step Configuration</div>
-      <div class="col-header col-percentage">Percentage</div>
-      <div class="col-header col-actions">Actions</div>
+      <div class="builder-columns-inner">
+        <div class="col-header col-content">Roadmap Content &amp; Step Configuration</div>
+        <div class="col-header col-percentage">Percentage</div>
+        <div class="col-header col-actions">Actions</div>
+      </div>
     </div>
 
     <!-- Levels List -->
     <div class="levels-list">
       @for (level of roadmap()?.levels; track level.id; let levelIdx = $index; let isFirstLevel = $first; let
       isLastLevel = $last) {
-      <section class="level-card">
-        <!-- Level Row (4-Section Grid) -->
-        <div class="level-row" [class.editing]="editingTarget()?.kind === 'level' && editingTarget()?.id === level.id">
-          <!-- Section 1: Movement -->
-          <div class="sec-movement level-movement">
-            <button type="button" class="btn-move" [disabled]="isFirstLevel" (click)="moveLevelUp(levelIdx)"
-              title="Move level up">
-              ▲
-            </button>
-            <button type="button" class="btn-move" [disabled]="isLastLevel" (click)="moveLevelDown(levelIdx)"
-              title="Move level down">
-              ▼
-            </button>
+      <div class="level-block">
+        <!-- Dedicated Movement Column (Outside Level Card & Content Cards) -->
+        <aside class="level-movement-column" [attr.aria-label]="'Movement controls for Level ' + (levelIdx + 1)">
+          <!-- Level Movement Header (Top) -->
+          <div class="move-level-header" title="Move Level {{ levelIdx + 1 }}">
+            <span class="hierarchy-badge level-badge">L{{ levelIdx + 1 }}</span>
+            <div class="move-btn-group-h">
+              <button type="button" class="btn-move" [disabled]="isFirstLevel" (click)="moveLevelUp(levelIdx)"
+                title="Move Level {{ levelIdx + 1 }} Up">
+                ▲
+              </button>
+              <button type="button" class="btn-move" [disabled]="isLastLevel" (click)="moveLevelDown(levelIdx)"
+                title="Move Level {{ levelIdx + 1 }} Down">
+                ▼
+              </button>
+            </div>
           </div>
 
-          <!-- Section 2: Content & Config -->
+          <!-- Nested Steps & Tasks Movement Tree (Directly Underneath Level Controls) -->
+          @if (level.stages && level.stages.length > 0) {
+          <div class="move-tree-container">
+            @for (stage of level.stages; track stage.id; let stageIdx = $index; let isFirstStage = $first; let isLastStage = $last) {
+            <div class="move-stage-branch">
+              <!-- Stage Movement Control -->
+              <div class="move-stage-row" title="Move Stage {{ stageIdx + 1 }}">
+                <span class="hierarchy-badge stage-badge">S{{ stageIdx + 1 }}</span>
+                <div class="move-btn-group-h">
+                  <button type="button" class="btn-move sm" [disabled]="isFirstStage" (click)="moveStageUp(level, stageIdx)"
+                    title="Move Stage {{ stageIdx + 1 }} Up">
+                    ▲
+                  </button>
+                  <button type="button" class="btn-move sm" [disabled]="isLastStage" (click)="moveStageDown(level, stageIdx)"
+                    title="Move Stage {{ stageIdx + 1 }} Down">
+                    ▼
+                  </button>
+                </div>
+              </div>
+
+              <!-- Nested Tasks Movement Controls -->
+              @if (stage.tasks && stage.tasks.length > 0) {
+              <div class="move-tasks-branch">
+                @for (st of stage.tasks; track st.id; let taskIdx = $index; let isFirstTask = $first; let isLastTask = $last) {
+                <div class="move-task-row" [class.main-task]="st.isMain" title="Move Step {{ taskIdx + 1 }}">
+                  <span class="hierarchy-badge task-badge">T{{ taskIdx + 1 }}</span>
+                  <div class="move-btn-group-h">
+                    <button type="button" class="btn-move xs" [disabled]="isFirstTask" (click)="moveTaskUp(stage, taskIdx)"
+                      title="Move Step {{ taskIdx + 1 }} Up">
+                      ▲
+                    </button>
+                    <button type="button" class="btn-move xs" [disabled]="isLastTask" (click)="moveTaskDown(stage, taskIdx)"
+                      title="Move Step {{ taskIdx + 1 }} Down">
+                      ▼
+                    </button>
+                  </div>
+                </div>
+                }
+              </div>
+              }
+            </div>
+            }
+          </div>
+          }
+        </aside>
+
+        <section class="level-card">
+          <!-- Level Row (Content, Percentage, Actions) -->
+          <div class="level-row" [class.editing]="editingTarget()?.kind === 'level' && editingTarget()?.id === level.id">
+            <!-- Section 2: Content & Config -->
           <div class="sec-content">
             @if (editingTarget()?.kind === 'level' && editingTarget()?.id === level.id) {
             <div class="inline-edit-box level-edit-box">
@@ -278,28 +332,15 @@
              [cdkDropListConnectedTo]="allLevelDropListIds()"
              (cdkDropListDropped)="onStepDrop($event, level)">
 
-          @for (stage of level.stages; track stage.id; let stageIdx = $index; let isFirstStage = $first; let isLastStage = $last) {
+          @for (stage of level.stages; track stage.id; let stageIdx = $index) {
           <div class="stage-card" cdkDrag [cdkDragData]="stage">
             <!-- Stage Drag Placeholder -->
             <div class="stage-drag-placeholder" *cdkDragPlaceholder></div>
 
-            <!-- Stage Row (4-Section Grid) -->
+            <!-- Stage Row (Content, Percentage, Actions) -->
             <div class="stage-row" [class.editing]="editingTarget()?.kind === 'stage' && editingTarget()?.id === stage.id">
-              <!-- Section 1: Movement -->
-              <div class="sec-movement stage-movement">
-                <span class="drag-handle sm" cdkDragHandle title="Drag to reorder stage or move across levels">⋮⋮</span>
-                <div class="move-arrow-group">
-                  <button type="button" class="btn-move sm" [disabled]="isFirstStage" (click)="moveStageUp(level, stageIdx)" title="Move stage up">
-                    ▲
-                  </button>
-                  <button type="button" class="btn-move sm" [disabled]="isLastStage" (click)="moveStageDown(level, stageIdx)" title="Move stage down">
-                    ▼
-                  </button>
-                </div>
-              </div>
-
-              <!-- Section 2: Content & Step Config -->
-              <div class="sec-content">
+                <!-- Section 2: Content & Step Config -->
+                <div class="sec-content">
                 @if (editingTarget()?.kind === 'stage' && editingTarget()?.id === stage.id) {
                 <div class="inline-edit-box stage-edit-box">
                   <input type="text" class="inline-input stage-code-input" placeholder="Code" [value]="inlineEditCode()"
@@ -428,95 +469,84 @@
                    [cdkDropListConnectedTo]="allStageDropListIds()"
                    (cdkDropListDropped)="onTaskDrop($event, stage)">
 
-                @for (st of stage.tasks; track st.id; let taskIdx = $index; let isFirstTask = $first; let isLastTask = $last) {
-                <div class="task-row" [class.main-task-row]="st.isMain" cdkDrag [cdkDragData]="st">
+                @for (st of stage.tasks; track st.id; let taskIdx = $index) {
+                <div class="task-card" [class.main-task-row]="st.isMain" cdkDrag [cdkDragData]="st">
                   <!-- Task Drag Placeholder -->
                   <div class="task-drag-placeholder" *cdkDragPlaceholder></div>
 
-                  <!-- Section 1: Movement -->
-                  <div class="sec-movement task-movement">
-                    <span class="drag-handle xs" cdkDragHandle title="Drag to reorder step or move across stages">⋮⋮</span>
-                    <div class="move-arrow-group">
-                      <button type="button" class="btn-move xs" [disabled]="isFirstTask" (click)="moveTaskUp(stage, taskIdx)" title="Move step up">
-                        ▲
-                      </button>
-                      <button type="button" class="btn-move xs" [disabled]="isLastTask" (click)="moveTaskDown(stage, taskIdx)" title="Move step down">
-                        ▼
-                      </button>
-                    </div>
-                  </div>
+                  <div class="task-row">
+                      <!-- Section 2: Content & Step Config -->
+                      <div class="sec-content task-content">
+                        <div class="task-title-group">
+                          @if (st.isMain) {
+                          <button type="button" class="main-badge" (click)="toggleMainTask(stage.id, st)"
+                            title="Main milestone step (click to unset)">
+                            MAIN
+                          </button>
+                          } @else {
+                          <button type="button" class="star-btn"
+                            (click)="toggleMainTask(stage.id, st)"
+                            title="Set as main milestone step">
+                            ★
+                          </button>
+                          }
 
-                  <!-- Section 2: Content & Step Config -->
-                  <div class="sec-content task-content">
-                    <div class="task-title-group">
-                      @if (st.isMain) {
-                      <button type="button" class="main-badge" (click)="toggleMainTask(stage.id, st)"
-                        title="Main milestone step (click to unset)">
-                        MAIN
-                      </button>
-                      } @else {
-                      <button type="button" class="star-btn"
-                        (click)="toggleMainTask(stage.id, st)"
-                        title="Set as main milestone step">
-                        ★
-                      </button>
-                      }
+                          <span class="task-title">{{ st.task.title }}</span>
 
-                      <span class="task-title">{{ st.task.title }}</span>
+                          @if (st.task.link) {
+                          <a [href]="st.task.link" target="_blank" rel="noopener noreferrer" class="resource-chip xs" title="Open step resource: {{ st.task.link }}">
+                            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+                              <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+                            </svg>
+                            <span class="external-icon">↗</span>
+                          </a>
+                          }
 
-                      @if (st.task.link) {
-                      <a [href]="st.task.link" target="_blank" rel="noopener noreferrer" class="resource-chip xs" title="Open step resource: {{ st.task.link }}">
-                        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                          <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
-                          <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
-                        </svg>
-                        <span class="external-icon">↗</span>
-                      </a>
-                      }
-
-                      @if (st.task.checks && st.task.checks.length > 0) {
-                      <span class="task-checks-badge" [title]="st.task.checks.length + ' checks configured'">
-                        ✓ {{ st.task.checks.length }}
-                      </span>
-                      }
-                    </div>
-                  </div>
-
-                  <!-- Section 3: Percentage (Compact, Clean, Instant Recalculation) -->
-                  <div class="sec-percentage task-pct-sec">
-                    <span class="pct-value task-pct">{{ taskWeightPercent(st, stage) }}%</span>
-                    <div class="weight-control">
-                      @if (editingWeightTaskId() === (st.task.id || st.taskId)) {
-                      <div class="inline-weight-edit-box">
-                        <span class="weight-label">sw:</span>
-                        <input type="number" class="inline-input weight-quick-input" min="0.01" step="0.5"
-                          [value]="inlineTaskWeightValue()" (input)="inlineTaskWeightValue.set(+$any($event.target).value)"
-                          (keydown)="onInlineKeydown($event, saveTaskWeight.bind(this, stage.id, st))" autofocus />
-                        <button type="button" class="btn-icon btn-save sm" (click)="saveTaskWeight(stage.id, st)" title="Save subweight">✓</button>
-                        <button type="button" class="btn-icon btn-cancel sm" (click)="cancelEditTaskWeight()" title="Cancel">✕</button>
+                          @if (st.task.checks && st.task.checks.length > 0) {
+                          <span class="task-checks-badge" [title]="st.task.checks.length + ' checks configured'">
+                            ✓ {{ st.task.checks.length }}
+                          </span>
+                          }
+                        </div>
                       </div>
-                      } @else {
-                      <button type="button" class="weight-chip xs clickable" (click)="startEditTaskWeight(st)"
-                        title="Subweight: {{ st.task.weight ?? 1 }}. Click to edit weight">
-                        sw: {{ st.task.weight ?? 1 }}
-                      </button>
-                      }
+
+                      <!-- Section 3: Percentage (Compact, Clean, Instant Recalculation) -->
+                      <div class="sec-percentage task-pct-sec">
+                        <span class="pct-value task-pct">{{ taskWeightPercent(st, stage) }}%</span>
+                        <div class="weight-control">
+                          @if (editingWeightTaskId() === (st.task.id || st.taskId)) {
+                          <div class="inline-weight-edit-box">
+                            <span class="weight-label">sw:</span>
+                            <input type="number" class="inline-input weight-quick-input" min="0.01" step="0.5"
+                              [value]="inlineTaskWeightValue()" (input)="inlineTaskWeightValue.set(+$any($event.target).value)"
+                              (keydown)="onInlineKeydown($event, saveTaskWeight.bind(this, stage.id, st))" autofocus />
+                            <button type="button" class="btn-icon btn-save sm" (click)="saveTaskWeight(stage.id, st)" title="Save subweight">✓</button>
+                            <button type="button" class="btn-icon btn-cancel sm" (click)="cancelEditTaskWeight()" title="Cancel">✕</button>
+                          </div>
+                          } @else {
+                          <button type="button" class="weight-chip xs clickable" (click)="startEditTaskWeight(st)"
+                            title="Subweight: {{ st.task.weight ?? 1 }}. Click to edit weight">
+                            sw: {{ st.task.weight ?? 1 }}
+                          </button>
+                          }
+                        </div>
+                      </div>
+
+                      <!-- Section 4: Actions (Uniform Triplet: [+ Add], [✎ Edit], [🗑 Delete]) -->
+                      <div class="sec-actions task-actions-sec">
+                        <button type="button" class="btn-action btn-action-add xs" (click)="openAddTaskDialog(stage.id)" title="Add another step to this stage">
+                          + Step
+                        </button>
+                        <button type="button" class="btn-action btn-action-edit xs" (click)="openEditTaskDialog(st, stage.id)" title="Edit step details & criteria">
+                          Edit
+                        </button>
+                        <button type="button" class="btn-action btn-action-delete xs" (click)="removeTask(stage.id, st.task.id)" title="Remove step from stage">
+                          Delete
+                        </button>
+                      </div>
                     </div>
                   </div>
-
-                  <!-- Section 4: Actions (Uniform Triplet: [+ Add], [✎ Edit], [🗑 Delete]) -->
-                  <div class="sec-actions task-actions-sec">
-                    <button type="button" class="btn-action btn-action-add xs" (click)="openAddTaskDialog(stage.id)" title="Add another step to this stage">
-                      + Step
-                    </button>
-                    <button type="button" class="btn-action btn-action-edit xs" (click)="openEditTaskDialog(st, stage.id)" title="Edit step details & criteria">
-                      Edit
-                    </button>
-                    <button type="button" class="btn-action btn-action-delete xs" (click)="removeTask(stage.id, st.task.id)" title="Remove step from stage">
-                      Delete
-                    </button>
-                  </div>
-                </div>
                 }
               </div>
 
@@ -580,6 +610,7 @@
           }
         </div>
       </section>
+      </div>
       }
     </div>
   </main>
