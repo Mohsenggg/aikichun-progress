@@ -184,14 +184,13 @@
           <!-- Movement Column (Outside Level Card) -->
           <div class="cell-move" [attr.aria-label]="'Movement controls for Level ' + (levelIdx + 1)">
             <div class="move-control-box level-move-box" title="Move Level {{ levelIdx + 1 }}">
-              <span class="hierarchy-badge level-badge">L{{ levelIdx + 1 }}</span>
               <div class="move-btn-group-h">
                 <button type="button" class="btn-move" [disabled]="isFirstLevel" (click)="moveLevelUp(levelIdx)"
-                  title="Move Level {{ levelIdx + 1 }} Up">
+                  title="Move Level {{ levelIdx + 1 }} Up" [attr.aria-label]="'Move Level ' + (levelIdx + 1) + ' Up'">
                   ▲
                 </button>
                 <button type="button" class="btn-move" [disabled]="isLastLevel" (click)="moveLevelDown(levelIdx)"
-                  title="Move Level {{ levelIdx + 1 }} Down">
+                  title="Move Level {{ levelIdx + 1 }} Down" [attr.aria-label]="'Move Level ' + (levelIdx + 1) + ' Down'">
                   ▼
                 </button>
               </div>
@@ -314,14 +313,15 @@
               <!-- Movement Column (Outside Stage Card) -->
               <div class="cell-move" [attr.aria-label]="'Movement controls for Stage ' + (stageIdx + 1)">
                 <div class="move-control-box stage-move-box" title="Move Stage {{ stageIdx + 1 }}">
-                  <span class="hierarchy-badge stage-badge">S{{ stageIdx + 1 }}</span>
                   <div class="move-btn-group-h">
                     <button type="button" class="btn-move sm" [disabled]="isFirstStage"
-                      (click)="moveStageUp(level, stageIdx)" title="Move Stage {{ stageIdx + 1 }} Up">
+                      (click)="moveStageUp(level, stageIdx)" title="Move Stage {{ stageIdx + 1 }} Up"
+                      [attr.aria-label]="'Move Stage ' + (stageIdx + 1) + ' Up'">
                       ▲
                     </button>
                     <button type="button" class="btn-move sm" [disabled]="isLastStage"
-                      (click)="moveStageDown(level, stageIdx)" title="Move Stage {{ stageIdx + 1 }} Down">
+                      (click)="moveStageDown(level, stageIdx)" title="Move Stage {{ stageIdx + 1 }} Down"
+                      [attr.aria-label]="'Move Stage ' + (stageIdx + 1) + ' Down'">
                       ▼
                     </button>
                   </div>
@@ -485,14 +485,15 @@
                     <div class="cell-move" [attr.aria-label]="'Movement controls for Step ' + (taskIdx + 1)">
                       <div class="move-control-box task-move-box" [class.main-task]="st.isMain"
                         title="Move Step {{ taskIdx + 1 }}">
-                        <span class="hierarchy-badge task-badge">T{{ taskIdx + 1 }}</span>
                         <div class="move-btn-group-h">
                           <button type="button" class="btn-move xs" [disabled]="isFirstTask"
-                            (click)="moveTaskUp(stage, taskIdx)" title="Move Step {{ taskIdx + 1 }} Up">
+                            (click)="moveTaskUp(stage, taskIdx)" title="Move Step {{ taskIdx + 1 }} Up"
+                            [attr.aria-label]="'Move Step ' + (taskIdx + 1) + ' Up'">
                             ▲
                           </button>
                           <button type="button" class="btn-move xs" [disabled]="isLastTask"
-                            (click)="moveTaskDown(stage, taskIdx)" title="Move Step {{ taskIdx + 1 }} Down">
+                            (click)="moveTaskDown(stage, taskIdx)" title="Move Step {{ taskIdx + 1 }} Down"
+                            [attr.aria-label]="'Move Step ' + (taskIdx + 1) + ' Down'">
                             ▼
                           </button>
                         </div>

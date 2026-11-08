@@ -240,7 +240,7 @@
 
 /* Builder Container */
 .builder-container {
-  --col-move: 140px;
+  --col-move: 68px;
   --col-pct: 145px;
   --col-gap: 1.15rem;
   --card-left: calc(var(--col-move) + var(--col-gap));
@@ -490,8 +490,10 @@
 }
 
 .col-header.col-movement {
-  text-align: left;
-  padding-left: 0.5rem;
+  text-align: center;
+  padding-left: 0;
+  font-size: 0.66rem;
+  letter-spacing: 0.05em;
 }
 
 .col-header.col-percentage {
@@ -515,48 +517,20 @@
 .move-btn-group-h {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
+  gap: 3px;
   flex-shrink: 0;
 }
 
-/* Hierarchy Badges (L1, S1, T1) */
-.hierarchy-badge {
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.03em;
-  padding: 0.1rem 0.3rem;
-  border-radius: 0.25rem;
-  user-select: none;
-  line-height: 1.1;
-  text-align: center;
+.level-move-box .move-btn-group-h {
+  gap: 4px;
 }
 
-.hierarchy-badge.level-badge {
-  background: rgba(74, 222, 128, 0.14);
-  color: #4ade80;
-  border: 1px solid rgba(74, 222, 128, 0.28);
-  font-size: 0.72rem;
-  padding: 0.12rem 0.38rem;
+.stage-move-box .move-btn-group-h {
+  gap: 3px;
 }
 
-.hierarchy-badge.stage-badge {
-  background: rgba(250, 204, 21, 0.14);
-  color: #facc15;
-  border: 1px solid rgba(250, 204, 21, 0.28);
-  font-size: 0.66rem;
-}
-
-.hierarchy-badge.task-badge {
-  background: rgba(255, 255, 255, 0.08);
-  color: #cbd5e1;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  font-size: 0.62rem;
-}
-
-.move-control-box.main-task .hierarchy-badge.task-badge {
-  background: rgba(250, 204, 21, 0.2);
-  color: #facc15;
-  border-color: rgba(250, 204, 21, 0.35);
+.task-move-box .move-btn-group-h {
+  gap: 2px;
 }
 
 /* Coordinated 3-Column Item Row: Movement Column | Roadmap Content Cards | Percentage Column */
@@ -576,6 +550,7 @@
   min-width: 0;
   display: flex;
   align-items: center;
+  justify-content: center;
 }
 
 .cell-content {
@@ -593,46 +568,16 @@
   align-items: center;
 }
 
-/* Standalone Movement Control Box (Outside Content Cards) */
+/* Compact Lightweight Movement Controls (Outside Content Cards) */
 .move-control-box {
-  width: 100%;
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 0.35rem 0.55rem;
-  background: rgba(18, 34, 25, 0.85);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 0.55rem;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
-  transition: all 0.2s ease;
+  justify-content: center;
+  padding: 0;
+  background: none;
+  border: none;
+  box-shadow: none;
   box-sizing: border-box;
-}
-
-.move-control-box:hover {
-  border-color: rgba(255, 255, 255, 0.22);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
-}
-
-.move-control-box.level-move-box {
-  padding: 0.5rem 0.65rem;
-  border-left: 3.5px solid #4ade80;
-}
-
-.move-control-box.stage-move-box {
-  padding: 0.38rem 0.55rem;
-  border-left: 3px solid #facc15;
-}
-
-.move-control-box.task-move-box {
-  padding: 0.28rem 0.45rem;
-  border-left: 2.5px solid rgba(255, 255, 255, 0.2);
-}
-
-.move-control-box.task-move-box.main-task {
-  border-left-color: #facc15;
-  background: rgba(250, 204, 21, 0.08);
 }
 
 /* Standalone Percentage Control Box (Outside Content Cards) */
@@ -749,17 +694,18 @@
   letter-spacing: -0.015em;
 }
 
+/* Hierarchy-Based Movement Buttons: Level (largest) -> Step (smaller) -> Task (smallest) */
 .btn-move {
-  width: 23px;
-  height: 23px;
-  border-radius: 4px;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  color: var(--white-70);
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.09);
+  border: 1px solid rgba(74, 222, 128, 0.32);
+  color: var(--white);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.68rem;
+  font-size: 0.72rem;
   cursor: pointer;
   transition: all 0.15s ease;
   padding: 0;
@@ -767,7 +713,8 @@
 }
 
 .btn-move:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.22);
+  background: rgba(74, 222, 128, 0.18);
+  border-color: rgba(74, 222, 128, 0.5);
   color: var(--white);
   transform: translateY(-1px);
 }
@@ -782,15 +729,40 @@
 }
 
 .btn-move.sm {
-  width: 21px;
-  height: 21px;
-  font-size: 0.64rem;
+  width: 24px;
+  height: 24px;
+  border-radius: 5px;
+  font-size: 0.62rem;
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(250, 204, 21, 0.26);
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.btn-move.sm:hover:not(:disabled) {
+  background: rgba(250, 204, 21, 0.16);
+  border-color: rgba(250, 204, 21, 0.45);
+  color: var(--white);
 }
 
 .btn-move.xs {
-  width: 19px;
-  height: 19px;
-  font-size: 0.58rem;
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  font-size: 0.54rem;
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.14);
+  color: var(--white-70);
+}
+
+.btn-move.xs:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.18);
+  border-color: rgba(255, 255, 255, 0.32);
+  color: var(--white);
+}
+
+.move-control-box.main-task .btn-move.xs {
+  border-color: rgba(250, 204, 21, 0.34);
+  color: #fde047;
 }
 
 .sec-content {
@@ -2090,7 +2062,7 @@
 /* Responsive Grid Rules */
 @media (max-width: 1024px) {
   .builder-container {
-    --col-move: 125px;
+    --col-move: 62px;
     --col-pct: 135px;
     --col-gap: 0.75rem;
   }
@@ -2158,7 +2130,11 @@
     padding: 0;
   }
 
-  .cell-move,
+  .cell-move {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
   .cell-pct {
     width: 100%;
   }
