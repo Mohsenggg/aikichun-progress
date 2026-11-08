@@ -240,6 +240,11 @@
 
 /* Builder Container */
 .builder-container {
+  --col-move: 140px;
+  --col-pct: 145px;
+  --col-gap: 1.15rem;
+  --card-left: calc(var(--col-move) + var(--col-gap));
+  --card-right: calc(var(--col-pct) + var(--col-gap));
   max-width: 1240px;
   margin: 0 auto;
   display: flex;
@@ -362,7 +367,7 @@
   background: rgba(255, 255, 255, 0.04) !important;
   border: 2px dashed rgba(255, 255, 255, 0.25) !important;
   border-radius: 0.5rem;
-  margin: 0.4rem 0;
+  margin: 0.4rem calc(var(--card-right) + 2rem) 0.4rem calc(var(--card-left) + 2rem);
   transition: transform 250ms cubic-bezier(0, 0, 0.2, 1);
 }
 
@@ -371,7 +376,7 @@
   background: rgba(255, 255, 255, 0.04) !important;
   border: 2px dashed rgba(255, 255, 255, 0.25) !important;
   border-radius: 0.4rem;
-  margin: 0.2rem 0;
+  margin: 0.2rem calc(var(--card-right) + 3.15rem) 0.2rem calc(var(--card-left) + 3.15rem);
   transition: transform 250ms cubic-bezier(0, 0, 0.2, 1);
 }
 
@@ -461,18 +466,18 @@
   color: #f87171;
 }
 
-/* Levels List & Card (Level Container: White background for clear separation) */
+/* Levels List & Card (Hierarchical Card Containers + Coordinated Outer Columns) */
 .levels-list {
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
 }
 
-/* Four-Section Column Header Bar (Desktop/Tablet) */
+/* Four-Section Column Header Bar (Desktop/Tablet): Movement | Content & Actions | Percentage */
 .builder-columns-bar {
   display: grid;
-  grid-template-columns: 140px 145px minmax(0, 1fr);
-  column-gap: 1.15rem;
+  grid-template-columns: var(--col-move) minmax(0, 1fr) var(--col-pct);
+  column-gap: var(--col-gap);
   align-items: center;
   padding: 0.4rem 0;
   font-size: 0.72rem;
@@ -514,40 +519,78 @@
   flex-shrink: 0;
 }
 
-/* Level Block Layout (Consistent Shared-Row Architecture) */
-.level-block {
-  display: flex;
-  flex-direction: column;
-  gap: 0.65rem;
-  margin-bottom: 2rem;
+/* Hierarchy Badges (L1, S1, T1) */
+.hierarchy-badge {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  padding: 0.1rem 0.3rem;
+  border-radius: 0.25rem;
+  user-select: none;
+  line-height: 1.1;
+  text-align: center;
 }
 
-/* Roadmap Item Row: Guarantees 1:1 Horizontal Alignment Across All 3 Columns */
-.roadmap-item-row {
+.hierarchy-badge.level-badge {
+  background: rgba(74, 222, 128, 0.14);
+  color: #4ade80;
+  border: 1px solid rgba(74, 222, 128, 0.28);
+  font-size: 0.72rem;
+  padding: 0.12rem 0.38rem;
+}
+
+.hierarchy-badge.stage-badge {
+  background: rgba(250, 204, 21, 0.14);
+  color: #facc15;
+  border: 1px solid rgba(250, 204, 21, 0.28);
+  font-size: 0.66rem;
+}
+
+.hierarchy-badge.task-badge {
+  background: rgba(255, 255, 255, 0.08);
+  color: #cbd5e1;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  font-size: 0.62rem;
+}
+
+.move-control-box.main-task .hierarchy-badge.task-badge {
+  background: rgba(250, 204, 21, 0.2);
+  color: #facc15;
+  border-color: rgba(250, 204, 21, 0.35);
+}
+
+/* Coordinated 3-Column Item Row: Movement Column | Roadmap Content Cards | Percentage Column */
+.item-row {
+  position: relative;
+  z-index: 1;
   display: grid;
-  grid-template-columns: 140px 145px minmax(0, 1fr);
-  column-gap: 1.15rem;
+  grid-template-columns: var(--col-move) minmax(0, 1fr) var(--col-pct);
+  column-gap: var(--col-gap);
   align-items: center;
   width: 100%;
 }
 
-.row-cell.cell-movement {
-  width: 140px;
+.cell-move {
+  grid-column: 1;
+  width: var(--col-move);
   min-width: 0;
   display: flex;
   align-items: center;
 }
 
-.row-cell.cell-percentage {
-  width: 145px;
+.cell-content {
+  grid-column: 2;
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.cell-pct {
+  grid-column: 3;
+  width: var(--col-pct);
   min-width: 0;
   display: flex;
   align-items: center;
-}
-
-.row-cell.cell-content {
-  min-width: 0;
-  width: 100%;
 }
 
 /* Standalone Movement Control Box (Outside Content Cards) */
@@ -635,26 +678,60 @@
   background: rgba(250, 204, 21, 0.08);
 }
 
-/* Level Content Card Header (Third Column) */
-.level-card-header {
-  background: #1b3325;
+/* Level Card Container: Wraps Level Header + Stages Container.
+   Card surface is rendered in the Content Column via ::before so outer columns remain outside the card. */
+.level-card {
+  position: relative;
   color: var(--white);
+  padding: 1.15rem 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  animation: slideDown 0.2s ease-out;
+}
+
+.level-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--card-left);
+  right: var(--card-right);
+  background: #1b3325;
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-left: 4.5px solid var(--aikido-red);
-  border-radius: 0.65rem;
-  padding: 0.85rem 1.15rem;
+  border-radius: 0.75rem;
   box-shadow: 0 4px 18px rgba(0, 0, 0, 0.25);
   transition: all 0.2s ease;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.level-card:hover::before {
+  border-color: rgba(255, 255, 255, 0.2);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+}
+
+.level-item-row > .cell-content {
+  padding: 0 1.25rem;
+}
+
+.level-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 190px;
   column-gap: 1.25rem;
   align-items: center;
+  padding-bottom: 0.85rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   min-width: 0;
 }
 
-.level-card-header:hover {
-  border-color: rgba(255, 255, 255, 0.2);
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+.level-row.editing {
+  display: block;
+}
+
+.level-row.editing .sec-actions {
+  display: none;
 }
 
 .level-title-wrap {
@@ -935,48 +1012,85 @@
 
 /* Stages Container */
 .stages-container {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
-  gap: 0.65rem;
-  padding: 0.25rem 0 0 0;
+  gap: 0.85rem;
+  padding: 0.75rem 0;
   min-width: 0;
 }
 
-.stage-block {
+.stages-container::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--card-left) + 1.25rem);
+  right: calc(var(--card-right) + 1.25rem);
+  background: rgba(26, 47, 35, 0.06);
+  border: 1px solid rgba(26, 47, 35, 0.14);
+  border-radius: 0.8rem;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.stages-helper-row > .cell-content {
+  padding: 0 2rem;
+}
+
+.stage-card {
+  position: relative;
+  z-index: 1;
+  padding: 0.95rem 0;
   display: flex;
   flex-direction: column;
-  gap: 0.45rem;
+  gap: 0.8rem;
+  color: var(--white);
   min-width: 0;
 }
 
-.stage-card-header {
+.stage-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--card-left) + 2rem);
+  right: calc(var(--card-right) + 2rem);
   background: #172a1f;
   border: 1px solid rgba(255, 255, 255, 0.12);
-  border-left: 3.5px solid #facc15;
-  border-radius: 0.55rem;
-  padding: 0.75rem 1.05rem;
+  border-left: 3.5px solid var(--color-primary);
+  border-radius: 0.65rem;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.18);
+  transition: all 0.15s ease;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.stage-card:hover::before {
+  border-color: rgba(255, 255, 255, 0.22);
+  border-left-color: #4ade80;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+}
+
+.stage-item-row > .cell-content,
+.stage-helper-row > .cell-content {
+  padding: 0 3.15rem;
+}
+
+.stage-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 180px;
   column-gap: 1.25rem;
   align-items: center;
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.18);
-  color: var(--white);
-  transition: all 0.15s ease;
   min-width: 0;
-  margin-left: 1rem;
 }
 
-.stage-card-header:hover {
-  border-color: rgba(255, 255, 255, 0.22);
-  border-left-color: #fde047;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
-}
-
-.stage-card-header.editing {
+.stage-row.editing {
   display: block;
 }
 
-.stage-card-header.editing .sec-actions {
+.stage-row.editing .sec-actions {
   display: none;
 }
 
@@ -1098,6 +1212,8 @@
 
 /* Tasks inside Stage */
 .stage-tasks {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   gap: 0.45rem;
@@ -1124,16 +1240,19 @@
   gap: 0.4rem;
 }
 
-.task-block {
-  display: flex;
-  flex-direction: column;
+.task-card {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
 }
 
-/* Task Card Inner (Content Column) */
-.task-card-inner {
+.task-item-row > .cell-content {
+  padding: 0 3.15rem;
+}
+
+.task-row {
   background: rgba(0, 0, 0, 0.28);
   border: 1px solid rgba(255, 255, 255, 0.08);
-  border-left: 3px solid rgba(255, 255, 255, 0.18);
   border-radius: 0.45rem;
   padding: 0.5rem 0.85rem;
   transition: all 0.15s ease;
@@ -1142,27 +1261,24 @@
   column-gap: 1.25rem;
   align-items: center;
   min-width: 0;
-  margin-left: 2rem;
 }
 
-.task-card-inner:hover {
+.task-card:hover .task-row {
   background: rgba(0, 0, 0, 0.4);
   border-color: rgba(255, 255, 255, 0.16);
 }
 
-.task-card-inner.main-task-row {
+.task-card.main-task-row .task-row {
   border-left: 3.5px solid #facc15;
   background: rgba(250, 204, 21, 0.06);
 }
 
-.add-stage-trigger-row .btn-add-stage,
-.add-stage-form-row .stage-add-card {
-  margin-left: 1rem;
+.task-row.editing {
+  display: block;
 }
 
-.empty-tasks-row-wrapper .empty-tasks-row,
-.add-task-trigger-row .stage-footer {
-  margin-left: 2rem;
+.task-row.editing .sec-actions {
+  display: none;
 }
 
 .star-btn {
@@ -1856,15 +1972,15 @@
     gap: 0.5rem;
   }
 
-  .level-card-header {
-    padding: 0.75rem 0.9rem;
+  .level-card {
+    padding: 0.75rem 0;
   }
 
-  .stage-card-header {
-    padding: 0.65rem 0.8rem;
+  .stage-card {
+    padding: 0.65rem 0;
   }
 
-  .task-card-inner {
+  .task-row {
     padding: 0.4rem 0.6rem;
   }
 
@@ -1973,65 +2089,83 @@
 
 /* Responsive Grid Rules */
 @media (max-width: 1024px) {
-
-  .builder-columns-bar,
-  .roadmap-item-row {
-    grid-template-columns: 125px 135px minmax(0, 1fr);
-    column-gap: 0.75rem;
-  }
-
-  .row-cell.cell-movement {
-    width: 125px;
-  }
-
-  .row-cell.cell-percentage {
-    width: 135px;
+  .builder-container {
+    --col-move: 125px;
+    --col-pct: 135px;
+    --col-gap: 0.75rem;
   }
 
   .builder-columns-inner,
-  .level-card-header,
-  .stage-card-header,
-  .task-card-inner {
+  .level-row,
+  .stage-row,
+  .task-row {
     grid-template-columns: minmax(0, 1fr) 170px;
     column-gap: 0.75rem;
   }
 }
 
 @media (max-width: 768px) {
+  .builder-container {
+    --card-left: 0px;
+    --card-right: 0px;
+  }
+
   .builder-columns-bar {
     display: none;
   }
 
-  .level-block {
-    display: flex;
-    flex-direction: column;
-    gap: 0.65rem;
+  .stages-container::before {
+    left: 0.75rem;
+    right: 0.75rem;
   }
 
-  .roadmap-item-row {
+  .stage-card::before {
+    left: 1.25rem;
+    right: 1.25rem;
+  }
+
+  .stage-drag-placeholder {
+    margin: 0.4rem 1.25rem;
+  }
+
+  .task-drag-placeholder {
+    margin: 0.2rem 1.75rem;
+  }
+
+  .item-row {
     display: flex;
     flex-direction: column;
     align-items: stretch;
-    gap: 0.5rem;
+    gap: 0.45rem;
+    padding: 0 1rem;
   }
 
-  .row-cell.cell-movement,
-  .row-cell.cell-percentage {
+  .stages-helper-row {
+    padding: 0 1.25rem;
+  }
+
+  .stage-item-row,
+  .stage-helper-row,
+  .task-item-row {
+    padding: 0 1.75rem;
+  }
+
+  .level-item-row > .cell-content,
+  .stages-helper-row > .cell-content,
+  .stage-item-row > .cell-content,
+  .stage-helper-row > .cell-content,
+  .task-item-row > .cell-content {
+    padding: 0;
+  }
+
+  .cell-move,
+  .cell-pct {
     width: 100%;
   }
 
-  .stage-card-header,
-  .task-card-inner,
-  .add-stage-trigger-row .btn-add-stage,
-  .add-stage-form-row .stage-add-card,
-  .empty-tasks-row-wrapper .empty-tasks-row,
-  .add-task-trigger-row .stage-footer {
-    margin-left: 0;
-  }
-
-  .level-card-header,
-  .stage-card-header,
-  .task-card-inner {
+  .level-row,
+  .stage-row,
+  .task-row {
     display: flex;
     flex-direction: column;
     align-items: stretch;
