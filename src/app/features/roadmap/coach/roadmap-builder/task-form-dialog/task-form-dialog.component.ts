@@ -256,7 +256,7 @@ export class TaskFormDialogComponent implements OnChanges, OnInit {
       link: formVal.link?.trim() || undefined,
       weight: formVal.weight != null ? Number(formVal.weight) : 1,
       active: formVal.active ?? true,
-      checkDefinitionIds: checkDefinitionIds.length > 0 ? checkDefinitionIds : undefined
+      checkDefinitionIds
     };
 
     this.isSubmitting.set(true);
@@ -280,6 +280,7 @@ export class TaskFormDialogComponent implements OnChanges, OnInit {
             }));
             this.roadmapService.roadmap.set({ ...current, levels: updatedLevels });
           }
+          this.checkDefService.loadAll();
           this.isSubmitting.set(false);
           this.taskSaved.emit();
           this.close();
@@ -293,6 +294,7 @@ export class TaskFormDialogComponent implements OnChanges, OnInit {
       const stageId = this.mode.stageId;
       this.taskService.createTask(taskReq).subscribe({
         next: (created) => {
+          this.checkDefService.loadAll();
           this.roadmapService.addTaskToStage(stageId, { taskId: created.id }).subscribe({
             next: () => { this.isSubmitting.set(false); this.taskSaved.emit(); this.close(); },
             error: (err) => {
