@@ -684,8 +684,27 @@
 .level-title-wrap {
   display: flex;
   align-items: center;
-  gap: 0.65rem;
-  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  min-width: 0;
+}
+
+.card-main-info {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex: 1;
+  min-width: 0;
+}
+
+.card-config-group {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.45rem;
+  flex-shrink: 0;
+  margin-left: auto;
 }
 
 .level-name {
@@ -694,6 +713,10 @@
   font-weight: 700;
   color: var(--white);
   letter-spacing: -0.015em;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* Hierarchy-Based Movement Buttons: Level (largest) -> Step (smaller) -> Task (smallest) */
@@ -1139,8 +1162,9 @@
 .stage-info-row {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
-  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
   min-width: 0;
 }
 
@@ -1165,6 +1189,7 @@
   border-radius: 0.25rem;
   border: 1px solid rgba(255, 255, 255, 0.12);
   letter-spacing: 0.04em;
+  flex-shrink: 0;
 }
 
 .weight-quick-input {
@@ -1240,11 +1265,16 @@
 .priority-selector-wrapper {
   display: inline-flex;
   align-items: center;
+  justify-content: space-between;
   gap: 0.4rem;
+  min-width: 128px;
+  height: 24px;
   background: rgba(0, 0, 0, 0.3);
   border: 1px solid rgba(255, 255, 255, 0.15);
   border-radius: 1rem;
-  padding: 0.15rem 0.5rem;
+  padding: 0 0.55rem;
+  box-sizing: border-box;
+  flex-shrink: 0;
 }
 
 .priority-dot {
@@ -1255,6 +1285,8 @@
 }
 
 .priority-select {
+  flex: 1;
+  min-width: 0;
   background: transparent;
   border: none;
   color: var(--white-70);
@@ -1359,6 +1391,15 @@
   text-shadow: 0 0 6px rgba(250, 204, 21, 0.5);
 }
 
+.task-title-group {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  min-width: 0;
+}
+
 .task-info {
   display: flex;
   align-items: center;
@@ -1371,6 +1412,7 @@
   font-size: 0.88rem;
   font-weight: 500;
   color: var(--white);
+  min-width: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1614,6 +1656,10 @@
   padding: 0.08rem 0.28rem;
   font-size: 0.65rem;
   margin-left: 0.25rem;
+}
+
+.card-config-group .resource-chip {
+  margin-left: 0;
 }
 
 .external-icon {

@@ -231,18 +231,22 @@
                 </div>
                 } @else {
                 <div class="level-title-wrap">
-                  <h3 class="level-name">{{ level.name }}</h3>
+                  <div class="card-main-info">
+                    <h3 class="level-name">{{ level.name }}</h3>
+                  </div>
                   @if (level.link) {
-                  <a [href]="level.link" target="_blank" rel="noopener noreferrer" class="resource-chip"
-                    title="Open resource: {{ level.link }}">
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                      stroke-width="2.5">
-                      <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
-                      <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
-                    </svg>
-                    <span>Resource</span>
-                    <span class="external-icon">↗</span>
-                  </a>
+                  <div class="card-config-group">
+                    <a [href]="level.link" target="_blank" rel="noopener noreferrer" class="resource-chip"
+                      title="Open resource: {{ level.link }}">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2.5">
+                        <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+                        <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+                      </svg>
+                      <!-- <span>Resource</span> -->
+                      <span class="external-icon">↗</span>
+                    </a>
+                  </div>
                   }
                 </div>
                 }
@@ -405,37 +409,41 @@
                     </div>
                     } @else {
                     <div class="stage-info-row">
-                      @if (stage.code) {
-                      <span class="stage-code-badge">{{ stage.code }}</span>
-                      }
-                      <h4 class="stage-name" [class.unnamed-step]="!stage.name">
-                        {{ stage.name || 'Unnamed Stage' }}
-                      </h4>
-                      @if (stage.link) {
-                      <a [href]="stage.link" target="_blank" rel="noopener noreferrer" class="resource-chip sm"
-                        title="Open stage resource: {{ stage.link }}">
-                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                          stroke-width="2.5">
-                          <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
-                          <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
-                        </svg>
-                        <span>Resource</span>
-                        <span class="external-icon">↗</span>
-                      </a>
-                      }
-                      <!-- Priority Selector Chip inside Stage Content -->
-                      <div class="priority-selector-wrapper">
-                        @if (stage.priorityStage) {
-                        <span class="priority-dot"
-                          [style.background-color]="getPriorityColor(stage.priorityStage)"></span>
+                      <div class="card-main-info">
+                        @if (stage.code) {
+                        <span class="stage-code-badge">{{ stage.code }}</span>
                         }
-                        <select class="priority-select" [ngModel]="stage.priorityStage?.id ?? null"
-                          (ngModelChange)="onPriorityStageChange(stage, $event)" title="Assign Priority Stage">
-                          <option [ngValue]="null">No Priority</option>
-                          @for (p of priorityStages(); track p.id) {
-                          <option [ngValue]="p.id">{{ p.name }}</option>
+                        <h4 class="stage-name" [class.unnamed-step]="!stage.name">
+                          {{ stage.name || 'Unnamed Stage' }}
+                        </h4>
+                      </div>
+                      <div class="card-config-group">
+                        @if (stage.link) {
+                        <a [href]="stage.link" target="_blank" rel="noopener noreferrer" class="resource-chip sm"
+                          title="Open stage resource: {{ stage.link }}">
+                          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2.5">
+                            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+                            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+                          </svg>
+                          <!-- <span>Resource</span> -->
+                          <span class="external-icon">↗</span>
+                        </a>
+                        }
+                        <!-- Priority Selector Chip inside Stage Content -->
+                        <div class="priority-selector-wrapper">
+                          @if (stage.priorityStage) {
+                          <span class="priority-dot"
+                            [style.background-color]="getPriorityColor(stage.priorityStage)"></span>
                           }
-                        </select>
+                          <select class="priority-select" [ngModel]="stage.priorityStage?.id ?? null"
+                            (ngModelChange)="onPriorityStageChange(stage, $event)" title="Assign Priority Stage">
+                            <option [ngValue]="null">No Priority</option>
+                            @for (p of priorityStages(); track p.id) {
+                            <option [ngValue]="p.id">{{ p.name }}</option>
+                            }
+                          </select>
+                        </div>
                       </div>
                     </div>
                     }
@@ -578,36 +586,42 @@
                         <!-- Section 2: Content & Step Config -->
                         <div class="sec-content task-content">
                           <div class="task-title-group">
-                            @if (st.isMain) {
-                            <button type="button" class="main-badge" (click)="toggleMainTask(stage.id, st)"
-                              title="Main milestone step (click to unset)">
-                              MAIN
-                            </button>
-                            } @else {
-                            <button type="button" class="star-btn" (click)="toggleMainTask(stage.id, st)"
-                              title="Set as main milestone step">
-                              ★
-                            </button>
-                            }
+                            <div class="card-main-info">
+                              @if (st.isMain) {
+                              <button type="button" class="main-badge" (click)="toggleMainTask(stage.id, st)"
+                                title="Main milestone step (click to unset)">
+                                MAIN
+                              </button>
+                              } @else {
+                              <button type="button" class="star-btn" (click)="toggleMainTask(stage.id, st)"
+                                title="Set as main milestone step">
+                                ★
+                              </button>
+                              }
 
-                            <span class="task-title">{{ st.task.title }}</span>
+                              <span class="task-title">{{ st.task.title }}</span>
+                            </div>
 
-                            @if (st.task.link) {
-                            <a [href]="st.task.link" target="_blank" rel="noopener noreferrer" class="resource-chip xs"
-                              title="Open step resource: {{ st.task.link }}">
-                              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                stroke-width="2.5">
-                                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
-                                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
-                              </svg>
-                              <span class="external-icon">↗</span>
-                            </a>
-                            }
+                            @if (st.task.link || (st.task.checks && st.task.checks.length > 0)) {
+                            <div class="card-config-group">
+                              @if (st.task.link) {
+                              <a [href]="st.task.link" target="_blank" rel="noopener noreferrer" class="resource-chip xs"
+                                title="Open step resource: {{ st.task.link }}">
+                                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                  stroke-width="2.5">
+                                  <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+                                  <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+                                </svg>
+                                <span class="external-icon">↗</span>
+                              </a>
+                              }
 
-                            @if (st.task.checks && st.task.checks.length > 0) {
-                            <span class="task-checks-badge" [title]="st.task.checks.length + ' checks configured'">
-                              ✓ {{ st.task.checks.length }}
-                            </span>
+                              @if (st.task.checks && st.task.checks.length > 0) {
+                              <span class="task-checks-badge" [title]="st.task.checks.length + ' checks configured'">
+                                ✓ {{ st.task.checks.length }}
+                              </span>
+                              }
+                            </div>
                             }
                           </div>
                         </div>
