@@ -80,18 +80,21 @@ export class RoadmapBuilderComponent implements OnInit {
 
   // Quick Edit Stage Weight Input
   editingWeightStageId = signal<number | null>(null);
-  inlineStageWeightValue = signal<number>(10);
+  inlineStageWeightValue = signal<string>('10');
   inlineStageWeightError = signal<string | null>(null);
+  private isSavingStageWeight = false;
 
   // Quick Edit Level Weight Input
   editingWeightLevelId = signal<number | null>(null);
-  inlineLevelWeightValue = signal<number>(10);
+  inlineLevelWeightValue = signal<string>('10');
   inlineLevelWeightError = signal<string | null>(null);
+  private isSavingLevelWeight = false;
 
   // Quick Edit Task/Step Weight Input
   editingWeightTaskId = signal<number | null>(null);
-  inlineTaskWeightValue = signal<number>(1);
+  inlineTaskWeightValue = signal<string>('1');
   inlineTaskWeightError = signal<string | null>(null);
+  private isSavingTaskWeight = false;
 
   // ── Resource Link Popup / Modal State ────────────────────────────────────
   resourceModalTarget = signal<{
@@ -130,10 +133,7 @@ export class RoadmapBuilderComponent implements OnInit {
   // ── Computed Weight Percentages with Live Reactive Updates ───────────────
   levelWeightPercent(level: Level): string {
     const lvls = this.roadmap()?.levels || [];
-    const getWeight = (l: Level) =>
-      this.editingWeightLevelId() === l.id
-        ? (Number(this.inlineLevelWeightValue()) || 1)
-        : (l.weight ?? 1);
+    const getWeight = (l: Level) => l.weight ?? 1;
     const total = lvls.reduce((s, l) => s + getWeight(l), 0);
     if (!total) return '0';
     return (((getWeight(level)) / total) * 100).toFixed(0);
@@ -141,10 +141,7 @@ export class RoadmapBuilderComponent implements OnInit {
 
   stageWeightPercent(stage: RoadmapStage, level: Level): string {
     const stages = level.stages || [];
-    const getWeight = (st: RoadmapStage) =>
-      this.editingWeightStageId() === st.id
-        ? (Number(this.inlineStageWeightValue()) || 1)
-        : (st.weight ?? 1);
+    const getWeight = (st: RoadmapStage) => st.weight ?? 1;
     const total = stages.reduce((s, st) => s + getWeight(st), 0);
     if (!total) return '0';
     return (((getWeight(stage)) / total) * 100).toFixed(0);
@@ -152,10 +149,7 @@ export class RoadmapBuilderComponent implements OnInit {
 
   taskWeightPercent(task: StageTask, stage: RoadmapStage): string {
     const tasks = stage.tasks || [];
-    const getWeight = (t: StageTask) =>
-      this.editingWeightTaskId() === (t.task?.id || t.taskId)
-        ? (Number(this.inlineTaskWeightValue()) || 1)
-        : ((t.task?.weight as number) ?? 1);
+    const getWeight = (t: StageTask) => (t.task?.weight as number) ?? 1;
     const total = tasks.reduce((s, t) => s + getWeight(t), 0);
     if (!total) return '0';
     return (((getWeight(task)) / total) * 100).toFixed(0);
@@ -336,29 +330,52 @@ export class RoadmapBuilderComponent implements OnInit {
   }
 
   startEditLevelWeight(level: Level): void {
+    this.closeOtherWeightEditors('level');
     this.editingWeightLevelId.set(level.id);
-    this.inlineLevelWeightValue.set(level.weight ?? 10);
+    this.inlineLevelWeightValue.set(String(level.weight ?? 10));
     this.inlineLevelWeightError.set(null);
+    this.focusWeightInput();
   }
 
   cancelEditLevelWeight(): void {
     this.editingWeightLevelId.set(null);
-    this.inlineLevelWeightValue.set(10);
+    this.inlineLevelWeightValue.set('10');
     this.inlineLevelWeightError.set(null);
   }
 
+  onLevelWeightInput(value: string): void {
+    this.inlineLevelWeightValue.set(value);
+    if (this.inlineLevelWeightError()) {
+      this.inlineLevelWeightError.set(null);
+    }
+  }
+
   saveLevelWeight(level: Level): void {
-    const weight = Number(this.inlineLevelWeightValue());
-    if (isNaN(weight) || weight <= 0) {
+    if (this.editingWeightLevelId() !== level.id || this.isSavingLevelWeight) return;
+
+    const raw = String(this.inlineLevelWeightValue()).trim();
+    const weight = Number(raw);
+    if (!raw || isNaN(weight) || weight <= 0) {
       this.inlineLevelWeightError.set('Weight must be > 0');
       return;
     }
 
+    const currentWeight = level.weight ?? 10;
+    if (weight === currentWeight) {
+      this.cancelEditLevelWeight();
+      return;
+    }
+
+    this.isSavingLevelWeight = true;
     this.roadmapService.updateLevelWeight(level.id, weight).subscribe({
       next: () => {
-        this.cancelEditLevelWeight();
+        this.isSavingLevelWeight = false;
+        if (this.editingWeightLevelId() === level.id) {
+          this.cancelEditLevelWeight();
+        }
       },
       error: (err) => {
+        this.isSavingLevelWeight = false;
         this.inlineLevelWeightError.set(err.error?.message || err.message || 'Failed to update weight');
       }
     });
@@ -457,29 +474,52 @@ export class RoadmapBuilderComponent implements OnInit {
   }
 
   startEditStageWeight(stage: RoadmapStage): void {
+    this.closeOtherWeightEditors('stage');
     this.editingWeightStageId.set(stage.id);
-    this.inlineStageWeightValue.set(stage.weight ?? 10);
+    this.inlineStageWeightValue.set(String(stage.weight ?? 10));
     this.inlineStageWeightError.set(null);
+    this.focusWeightInput();
   }
 
   cancelEditStageWeight(): void {
     this.editingWeightStageId.set(null);
-    this.inlineStageWeightValue.set(10);
+    this.inlineStageWeightValue.set('10');
     this.inlineStageWeightError.set(null);
   }
 
+  onStageWeightInput(value: string): void {
+    this.inlineStageWeightValue.set(value);
+    if (this.inlineStageWeightError()) {
+      this.inlineStageWeightError.set(null);
+    }
+  }
+
   saveStageWeight(stage: RoadmapStage): void {
-    const weight = Number(this.inlineStageWeightValue());
-    if (isNaN(weight) || weight <= 0) {
+    if (this.editingWeightStageId() !== stage.id || this.isSavingStageWeight) return;
+
+    const raw = String(this.inlineStageWeightValue()).trim();
+    const weight = Number(raw);
+    if (!raw || isNaN(weight) || weight <= 0) {
       this.inlineStageWeightError.set('Weight must be > 0');
       return;
     }
 
+    const currentWeight = stage.weight ?? 10;
+    if (weight === currentWeight) {
+      this.cancelEditStageWeight();
+      return;
+    }
+
+    this.isSavingStageWeight = true;
     this.roadmapService.updateStageWeight(stage.id, weight).subscribe({
       next: () => {
-        this.cancelEditStageWeight();
+        this.isSavingStageWeight = false;
+        if (this.editingWeightStageId() === stage.id) {
+          this.cancelEditStageWeight();
+        }
       },
       error: (err) => {
+        this.isSavingStageWeight = false;
         this.inlineStageWeightError.set(err.error?.message || err.message || 'Failed to update weight');
       }
     });
@@ -722,29 +762,84 @@ export class RoadmapBuilderComponent implements OnInit {
     });
   }
 
+  getTaskEditKey(st: StageTask): number {
+    return st.id || st.task?.id || st.taskId || 0;
+  }
+
+  private closeOtherWeightEditors(keep: 'level' | 'stage' | 'task'): void {
+    if (keep !== 'level' && !this.isSavingLevelWeight) {
+      this.cancelEditLevelWeight();
+    }
+    if (keep !== 'stage' && !this.isSavingStageWeight) {
+      this.cancelEditStageWeight();
+    }
+    if (keep !== 'task' && !this.isSavingTaskWeight) {
+      this.cancelEditTaskWeight();
+    }
+  }
+
+  private focusWeightInput(): void {
+    setTimeout(() => {
+      const input = document.querySelector<HTMLInputElement>('.weight-quick-input');
+      if (input) {
+        input.focus();
+        input.select();
+      }
+    }, 0);
+  }
+
+  onWeightKeydown(event: KeyboardEvent, onSave: () => void, onCancel: () => void): void {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      onSave();
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      onCancel();
+    }
+  }
+
   startEditTaskWeight(st: StageTask): void {
-    const taskId = st.task?.id || st.taskId;
-    if (!taskId) return;
-    this.editingWeightTaskId.set(taskId);
-    this.inlineTaskWeightValue.set(st.task?.weight ?? 1);
+    const editKey = this.getTaskEditKey(st);
+    if (!editKey) return;
+    this.closeOtherWeightEditors('task');
+    this.editingWeightTaskId.set(editKey);
+    this.inlineTaskWeightValue.set(String(st.task?.weight ?? 1));
     this.inlineTaskWeightError.set(null);
+    this.focusWeightInput();
   }
 
   cancelEditTaskWeight(): void {
     this.editingWeightTaskId.set(null);
-    this.inlineTaskWeightValue.set(1);
+    this.inlineTaskWeightValue.set('1');
     this.inlineTaskWeightError.set(null);
   }
 
+  onTaskWeightInput(value: string): void {
+    this.inlineTaskWeightValue.set(value);
+    if (this.inlineTaskWeightError()) {
+      this.inlineTaskWeightError.set(null);
+    }
+  }
+
   saveTaskWeight(stageId: number, st: StageTask): void {
+    const editKey = this.getTaskEditKey(st);
     const taskId = st.task?.id || st.taskId;
-    if (!taskId) return;
-    const weight = Number(this.inlineTaskWeightValue());
-    if (isNaN(weight) || weight <= 0) {
+    if (!editKey || !taskId || this.editingWeightTaskId() !== editKey || this.isSavingTaskWeight) return;
+
+    const raw = String(this.inlineTaskWeightValue()).trim();
+    const weight = Number(raw);
+    if (!raw || isNaN(weight) || weight <= 0) {
       this.inlineTaskWeightError.set('Weight must be > 0');
       return;
     }
 
+    const currentWeight = st.task?.weight ?? 1;
+    if (weight === currentWeight) {
+      this.cancelEditTaskWeight();
+      return;
+    }
+
+    this.isSavingTaskWeight = true;
     this.taskService.updateTask(taskId, {
       title: st.task.title,
       description: st.task.description,
@@ -754,30 +849,29 @@ export class RoadmapBuilderComponent implements OnInit {
       checkDefinitionIds: (st.task.checks || []).map(c => c.id)
     }).subscribe({
       next: (updated) => {
+        this.isSavingTaskWeight = false;
         const current = this.roadmap();
         if (current) {
           const updatedLevels = current.levels.map(lvl => ({
             ...lvl,
-            stages: lvl.stages.map(stage => {
-              if (stage.id === stageId) {
-                return {
-                  ...stage,
-                  tasks: stage.tasks.map(t => {
-                    if ((t.task?.id || t.taskId) === taskId) {
-                      return { ...t, task: { ...t.task, weight: updated.weight ?? weight } };
-                    }
-                    return t;
-                  })
-                };
-              }
-              return stage;
-            })
+            stages: lvl.stages.map(stage => ({
+              ...stage,
+              tasks: stage.tasks.map(t => {
+                if ((t.task?.id || t.taskId) === taskId) {
+                  return { ...t, task: { ...t.task, weight: updated.weight ?? weight } };
+                }
+                return t;
+              })
+            }))
           }));
           this.roadmapService.roadmap.set({ ...current, levels: updatedLevels });
         }
-        this.cancelEditTaskWeight();
+        if (this.editingWeightTaskId() === editKey) {
+          this.cancelEditTaskWeight();
+        }
       },
       error: (err) => {
+        this.isSavingTaskWeight = false;
         this.inlineTaskWeightError.set(err.error?.message || err.message || 'Failed to update weight');
       }
     });

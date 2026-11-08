@@ -272,25 +272,22 @@
           <div class="cell-pct" [attr.aria-label]="'Percentage controls for Level ' + (levelIdx + 1)">
             <div class="pct-control-box level-pct-box" title="Level {{ levelIdx + 1 }} Weight &amp; Percentage">
               <span class="pct-value level-pct">{{ levelWeightPercent(level) }}%</span>
-              <div class="weight-control">
+              <div class="weight-control" (mousedown)="$event.stopPropagation()" (pointerdown)="$event.stopPropagation()">
                 @if (editingWeightLevelId() === level.id) {
-                <div class="inline-weight-edit-box">
-                  <span class="weight-label">mw:</span>
-                  <input type="number" class="inline-input weight-quick-input" min="0.1" step="1"
-                    [value]="inlineLevelWeightValue()" (input)="inlineLevelWeightValue.set(+$any($event.target).value)"
-                    (keydown)="onInlineKeydown($event, saveLevelWeight.bind(this, level))" autofocus />
-                  <button type="button" class="btn-icon btn-save sm" (click)="saveLevelWeight(level)"
-                    title="Save weight">✓</button>
-                  <button type="button" class="btn-icon btn-cancel sm" (click)="cancelEditLevelWeight()"
-                    title="Cancel">✕</button>
-                </div>
+                <input type="number" class="weight-quick-input" [class.has-error]="!!inlineLevelWeightError()"
+                  min="0.1" step="1" [value]="inlineLevelWeightValue()"
+                  (input)="onLevelWeightInput($any($event.target).value)"
+                  (keydown)="onWeightKeydown($event, saveLevelWeight.bind(this, level), cancelEditLevelWeight.bind(this))"
+                  (blur)="saveLevelWeight(level)"
+                  [attr.aria-label]="'Edit Level ' + (levelIdx + 1) + ' weight'" />
                 @if (inlineLevelWeightError()) {
-                <span class="inline-error">{{ inlineLevelWeightError() }}</span>
+                <span class="inline-error weight-error">{{ inlineLevelWeightError() }}</span>
                 }
                 } @else {
                 <button type="button" class="weight-chip clickable" (click)="startEditLevelWeight(level)"
-                  title="Level Weight: {{ level.weight ?? 10 }}. Click to edit weight">
-                  mw: {{ level.weight ?? 10 }}
+                  title="Level Weight: {{ level.weight ?? 10 }}. Click to edit weight"
+                  [attr.aria-label]="'Level Weight ' + (level.weight ?? 10) + ', click to edit'">
+                  {{ level.weight ?? 10 }}
                 </button>
                 }
               </div>
@@ -427,26 +424,22 @@
               <div class="cell-pct" [attr.aria-label]="'Percentage controls for Stage ' + (stageIdx + 1)">
                 <div class="pct-control-box stage-pct-box" title="Stage {{ stageIdx + 1 }} Weight &amp; Percentage">
                   <span class="pct-value stage-pct">{{ stageWeightPercent(stage, level) }}%</span>
-                  <div class="weight-control">
+                  <div class="weight-control" (mousedown)="$event.stopPropagation()" (pointerdown)="$event.stopPropagation()">
                     @if (editingWeightStageId() === stage.id) {
-                    <div class="inline-weight-edit-box">
-                      <span class="weight-label">w:</span>
-                      <input type="number" class="inline-input weight-quick-input" min="0.1" step="0.5"
-                        [value]="inlineStageWeightValue()"
-                        (input)="inlineStageWeightValue.set(+$any($event.target).value)"
-                        (keydown)="onInlineKeydown($event, saveStageWeight.bind(this, stage))" autofocus />
-                      <button type="button" class="btn-icon btn-save sm" (click)="saveStageWeight(stage)"
-                        title="Save weight">✓</button>
-                      <button type="button" class="btn-icon btn-cancel sm" (click)="cancelEditStageWeight()"
-                        title="Cancel">✕</button>
-                    </div>
+                    <input type="number" class="weight-quick-input" [class.has-error]="!!inlineStageWeightError()"
+                      min="0.1" step="0.5" [value]="inlineStageWeightValue()"
+                      (input)="onStageWeightInput($any($event.target).value)"
+                      (keydown)="onWeightKeydown($event, saveStageWeight.bind(this, stage), cancelEditStageWeight.bind(this))"
+                      (blur)="saveStageWeight(stage)"
+                      [attr.aria-label]="'Edit Stage ' + (stageIdx + 1) + ' weight'" />
                     @if (inlineStageWeightError()) {
-                    <span class="inline-error">{{ inlineStageWeightError() }}</span>
+                    <span class="inline-error weight-error">{{ inlineStageWeightError() }}</span>
                     }
                     } @else {
                     <button type="button" class="weight-chip clickable" (click)="startEditStageWeight(stage)"
-                      title="Stage Weight: {{ stage.weight }}. Click to edit weight">
-                      w: {{ stage.weight }}
+                      title="Stage Weight: {{ stage.weight }}. Click to edit weight"
+                      [attr.aria-label]="'Stage Weight ' + stage.weight + ', click to edit'">
+                      {{ stage.weight }}
                     </button>
                     }
                   </div>
@@ -563,26 +556,22 @@
                       <div class="pct-control-box task-pct-box" [class.main-task]="st.isMain"
                         title="Step {{ taskIdx + 1 }} Weight &amp; Percentage">
                         <span class="pct-value task-pct">{{ taskWeightPercent(st, stage) }}%</span>
-                        <div class="weight-control">
-                          @if (editingWeightTaskId() === (st.task.id || st.taskId)) {
-                          <div class="inline-weight-edit-box">
-                            <span class="weight-label">sw:</span>
-                            <input type="number" class="inline-input weight-quick-input" min="0.01" step="0.5"
-                              [value]="inlineTaskWeightValue()"
-                              (input)="inlineTaskWeightValue.set(+$any($event.target).value)"
-                              (keydown)="onInlineKeydown($event, saveTaskWeight.bind(this, stage.id, st))" autofocus />
-                            <button type="button" class="btn-icon btn-save sm" (click)="saveTaskWeight(stage.id, st)"
-                              title="Save subweight">✓</button>
-                            <button type="button" class="btn-icon btn-cancel sm" (click)="cancelEditTaskWeight()"
-                              title="Cancel">✕</button>
-                          </div>
+                        <div class="weight-control" (mousedown)="$event.stopPropagation()" (pointerdown)="$event.stopPropagation()">
+                          @if (editingWeightTaskId() === getTaskEditKey(st)) {
+                          <input type="number" class="weight-quick-input" [class.has-error]="!!inlineTaskWeightError()"
+                            min="0.01" step="0.5" [value]="inlineTaskWeightValue()"
+                            (input)="onTaskWeightInput($any($event.target).value)"
+                            (keydown)="onWeightKeydown($event, saveTaskWeight.bind(this, stage.id, st), cancelEditTaskWeight.bind(this))"
+                            (blur)="saveTaskWeight(stage.id, st)"
+                            [attr.aria-label]="'Edit Step ' + (taskIdx + 1) + ' weight'" />
                           @if (inlineTaskWeightError()) {
-                          <span class="inline-error">{{ inlineTaskWeightError() }}</span>
+                          <span class="inline-error weight-error">{{ inlineTaskWeightError() }}</span>
                           }
                           } @else {
-                          <button type="button" class="weight-chip xs clickable" (click)="startEditTaskWeight(st)"
-                            title="Subweight: {{ st.task.weight ?? 1 }}. Click to edit weight">
-                            sw: {{ st.task.weight ?? 1 }}
+                          <button type="button" class="weight-chip clickable" (click)="startEditTaskWeight(st)"
+                            title="Subweight: {{ st.task.weight ?? 1 }}. Click to edit weight"
+                            [attr.aria-label]="'Step Weight ' + (st.task.weight ?? 1) + ', click to edit'">
+                            {{ st.task.weight ?? 1 }}
                           </button>
                           }
                         </div>
