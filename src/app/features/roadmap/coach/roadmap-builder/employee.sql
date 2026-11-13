@@ -1,0 +1,5 @@
+employee 
+- name 
+- salary
+
+Select 

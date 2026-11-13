@@ -46,6 +46,7 @@ export class RoadmapBuilderComponent implements OnInit {
   dialogMode = signal<DialogMode>(null);
   showPriorityPanel = signal(false);
   showChecksPanel = signal(false);
+  showMovementColumn = signal(false); // Collapsed by default
   openActionMenuKey = signal<string | null>(null);
 
   // Inline Editing
@@ -971,6 +972,12 @@ export class RoadmapBuilderComponent implements OnInit {
         error: () => this.roadmapService.loadRoadmap()
       });
     }
+  }
+
+  // --- Movement Column Toggle ---
+
+  toggleMovementColumn(): void {
+    this.showMovementColumn.update(v => !v);
   }
 
   // --- Priority Stages Panel Operations ---

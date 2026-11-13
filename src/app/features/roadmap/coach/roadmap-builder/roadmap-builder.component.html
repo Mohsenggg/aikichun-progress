@@ -8,6 +8,19 @@
     </div>
 
     <div class="header-actions">
+      <!-- <button type="button" class="btn btn-secondary" (click)="toggleMovementColumn()"
+        [class.active]="showMovementColumn()"
+        [title]="showMovementColumn() ? 'Hide Movement Controls' : 'Show Movement Controls'"
+        [attr.aria-label]="showMovementColumn() ? 'Hide Movement Controls' : 'Show Movement Controls'"
+        [attr.aria-pressed]="showMovementColumn()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="7 15 12 20 17 15"></polyline>
+          <polyline points="7 9 12 4 17 9"></polyline>
+        </svg>
+        <span class="action-label">Movement</span>
+      </button> -->
+
       <button type="button" class="btn btn-secondary" (click)="toggleChecksPanel()" [class.active]="showChecksPanel()"
         title="Manage Check Definitions">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -69,7 +82,7 @@
 
   <!-- Main Workspace -->
   @if (roadmap()) {
-  <main class="builder-container">
+  <main class="builder-container" [class.movement-collapsed]="!showMovementColumn()">
     <!-- Roadmap Meta Card -->
     <!-- <div class="roadmap-meta">
       @if (editingTarget()?.kind === 'roadmap') {
@@ -166,8 +179,30 @@
 
     <!-- Four-Section Column Header Bar (Desktop/Tablet) -->
     <div class="builder-columns-bar">
-      <div class="col-header col-movement">Movement</div>
-      <div class="col-header col-content">Roadmap Content &amp; Step Configuration</div>
+      @if (showMovementColumn()) {
+      <div class="col-header col-movement">
+
+        <button type="button" class="btn-col-collapse" (click)="toggleMovementColumn()" title="Hide Movement column"
+          aria-label="Hide Movement column">
+          ✕
+        </button>
+        <span>Movement</span>
+      </div>
+      }
+      <div class="col-header col-content">
+        @if (!showMovementColumn()) {
+        <button type="button" class="btn-col-expand" (click)="toggleMovementColumn()" title="Show Movement column"
+          aria-label="Show Movement column">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+            stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="7 15 12 20 17 15"></polyline>
+            <polyline points="7 9 12 4 17 9"></polyline>
+          </svg>
+          <span>Move</span>
+        </button>
+        }
+        <span>Roadmap Content &amp; Step Configuration</span>
+      </div>
       <div class="col-header col-actions">Actions</div>
       <div class="col-header col-percentage">Percentage</div>
     </div>
@@ -180,6 +215,7 @@
         <!-- Level Item Row: Movement | Level Content | Actions | Percentage -->
         <div class="item-row level-item-row" [class.has-open-menu]="openActionMenuKey() === 'level-' + level.id">
           <!-- Movement Column (Outside Level Card) -->
+          @if (showMovementColumn()) {
           <div class="cell-move" [attr.aria-label]="'Movement controls for Level ' + (levelIdx + 1)">
             <div class="move-control-box level-move-box" title="Move Level {{ levelIdx + 1 }}">
               <div class="move-btn-group-h">
@@ -188,16 +224,19 @@
                   ▲
                 </button>
                 <button type="button" class="btn-move" [disabled]="isLastLevel" (click)="moveLevelDown(levelIdx)"
-                  title="Move Level {{ levelIdx + 1 }} Down" [attr.aria-label]="'Move Level ' + (levelIdx + 1) + ' Down'">
+                  title="Move Level {{ levelIdx + 1 }} Down"
+                  [attr.aria-label]="'Move Level ' + (levelIdx + 1) + ' Down'">
                   ▼
                 </button>
               </div>
             </div>
           </div>
+          }
 
           <!-- Content Column: Level Row inside Level Card -->
           <div class="cell-content">
-            <div class="level-row" [class.editing]="editingTarget()?.kind === 'level' && editingTarget()?.id === level.id">
+            <div class="level-row"
+              [class.editing]="editingTarget()?.kind === 'level' && editingTarget()?.id === level.id">
               <!-- Section 2: Content & Config -->
               <div class="sec-content">
                 @if (editingTarget()?.kind === 'level' && editingTarget()?.id === level.id) {
@@ -260,10 +299,8 @@
             <div class="action-control-box level-actions-box action-menu-container">
               <button type="button" class="btn-action-menu-trigger"
                 [class.active]="openActionMenuKey() === 'level-' + level.id"
-                [attr.aria-expanded]="openActionMenuKey() === 'level-' + level.id"
-                aria-haspopup="menu"
-                (click)="toggleActionMenu('level-' + level.id, $event)"
-                title="Level actions"
+                [attr.aria-expanded]="openActionMenuKey() === 'level-' + level.id" aria-haspopup="menu"
+                (click)="toggleActionMenu('level-' + level.id, $event)" title="Level actions"
                 [attr.aria-label]="'Actions menu for ' + level.name">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                   stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -279,7 +316,9 @@
                   (click)="closeActionMenu(); startEditLevel(level)">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path>
+                    <path
+                      d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z">
+                    </path>
                     <path d="m15 5 4 4"></path>
                   </svg>
                   <span>Edit</span>
@@ -315,14 +354,13 @@
           <div class="cell-pct" [attr.aria-label]="'Percentage controls for Level ' + (levelIdx + 1)">
             <div class="pct-control-box level-pct-box" title="Level {{ levelIdx + 1 }} Weight &amp; Percentage">
               <span class="pct-value level-pct">{{ levelWeightPercent(level) }}%</span>
-              <div class="weight-control" (mousedown)="$event.stopPropagation()" (pointerdown)="$event.stopPropagation()">
+              <div class="weight-control" (mousedown)="$event.stopPropagation()"
+                (pointerdown)="$event.stopPropagation()">
                 @if (editingWeightLevelId() === level.id) {
-                <input type="number" class="weight-quick-input" [class.has-error]="!!inlineLevelWeightError()"
-                  min="0.1" step="1" [value]="inlineLevelWeightValue()"
-                  (input)="onLevelWeightInput($any($event.target).value)"
+                <input type="number" class="weight-quick-input" [class.has-error]="!!inlineLevelWeightError()" min="0.1"
+                  step="1" [value]="inlineLevelWeightValue()" (input)="onLevelWeightInput($any($event.target).value)"
                   (keydown)="onWeightKeydown($event, saveLevelWeight.bind(this, level), cancelEditLevelWeight.bind(this))"
-                  (blur)="saveLevelWeight(level)"
-                  [attr.aria-label]="'Edit Level ' + (levelIdx + 1) + ' weight'" />
+                  (blur)="saveLevelWeight(level)" [attr.aria-label]="'Edit Level ' + (levelIdx + 1) + ' weight'" />
                 @if (inlineLevelWeightError()) {
                 <span class="inline-error weight-error">{{ inlineLevelWeightError() }}</span>
                 }
@@ -351,6 +389,7 @@
             <!-- Stage Item Row: Movement | Stage Content | Actions | Percentage -->
             <div class="item-row stage-item-row" [class.has-open-menu]="openActionMenuKey() === 'stage-' + stage.id">
               <!-- Movement Column (Outside Stage Card) -->
+              @if (showMovementColumn()) {
               <div class="cell-move" [attr.aria-label]="'Movement controls for Stage ' + (stageIdx + 1)">
                 <div class="move-control-box stage-move-box" title="Move Stage {{ stageIdx + 1 }}">
                   <div class="move-btn-group-h">
@@ -367,6 +406,7 @@
                   </div>
                 </div>
               </div>
+              }
 
               <!-- Content Column: Stage Row inside Stage Card -->
               <div class="cell-content">
@@ -457,10 +497,8 @@
                 <div class="action-control-box stage-actions-box action-menu-container">
                   <button type="button" class="btn-action-menu-trigger sm"
                     [class.active]="openActionMenuKey() === 'stage-' + stage.id"
-                    [attr.aria-expanded]="openActionMenuKey() === 'stage-' + stage.id"
-                    aria-haspopup="menu"
-                    (click)="toggleActionMenu('stage-' + stage.id, $event)"
-                    title="Step actions"
+                    [attr.aria-expanded]="openActionMenuKey() === 'stage-' + stage.id" aria-haspopup="menu"
+                    (click)="toggleActionMenu('stage-' + stage.id, $event)" title="Step actions"
                     [attr.aria-label]="'Actions menu for ' + (stage.name || 'Step ' + (stageIdx + 1))">
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                       stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -475,17 +513,19 @@
                     [attr.aria-label]="'Actions for ' + (stage.name || 'Step ' + (stageIdx + 1))">
                     <button type="button" class="action-menu-item" role="menuitem"
                       (click)="closeActionMenu(); startEditStage(stage)">
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path>
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path
+                          d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z">
+                        </path>
                         <path d="m15 5 4 4"></path>
                       </svg>
                       <span>Edit</span>
                     </button>
                     <button type="button" class="action-menu-item action-menu-item-danger" role="menuitem"
                       (click)="closeActionMenu(); deleteStage(stage.id)">
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="M3 6h18"></path>
                         <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path>
                         <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path>
@@ -497,8 +537,8 @@
                     <div class="action-menu-divider" role="separator"></div>
                     <button type="button" class="action-menu-item action-menu-item-add" role="menuitem"
                       (click)="closeActionMenu(); openAddTaskDialog(stage.id)">
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="M5 12h14"></path>
                         <path d="M12 5v14"></path>
                       </svg>
@@ -513,14 +553,14 @@
               <div class="cell-pct" [attr.aria-label]="'Percentage controls for Stage ' + (stageIdx + 1)">
                 <div class="pct-control-box stage-pct-box" title="Stage {{ stageIdx + 1 }} Weight &amp; Percentage">
                   <span class="pct-value stage-pct">{{ stageWeightPercent(stage, level) }}%</span>
-                  <div class="weight-control" (mousedown)="$event.stopPropagation()" (pointerdown)="$event.stopPropagation()">
+                  <div class="weight-control" (mousedown)="$event.stopPropagation()"
+                    (pointerdown)="$event.stopPropagation()">
                     @if (editingWeightStageId() === stage.id) {
                     <input type="number" class="weight-quick-input" [class.has-error]="!!inlineStageWeightError()"
                       min="0.1" step="0.5" [value]="inlineStageWeightValue()"
                       (input)="onStageWeightInput($any($event.target).value)"
                       (keydown)="onWeightKeydown($event, saveStageWeight.bind(this, stage), cancelEditStageWeight.bind(this))"
-                      (blur)="saveStageWeight(stage)"
-                      [attr.aria-label]="'Edit Stage ' + (stageIdx + 1) + ' weight'" />
+                      (blur)="saveStageWeight(stage)" [attr.aria-label]="'Edit Stage ' + (stageIdx + 1) + ' weight'" />
                     @if (inlineStageWeightError()) {
                     <span class="inline-error weight-error">{{ inlineStageWeightError() }}</span>
                     }
@@ -562,6 +602,7 @@
                   <!-- Task Item Row: Movement | Task Content | Actions | Percentage -->
                   <div class="item-row task-item-row" [class.has-open-menu]="openActionMenuKey() === 'task-' + st.id">
                     <!-- Movement Column (Outside Task Card) -->
+                    @if (showMovementColumn()) {
                     <div class="cell-move" [attr.aria-label]="'Movement controls for Step ' + (taskIdx + 1)">
                       <div class="move-control-box task-move-box" [class.main-task]="st.isMain"
                         title="Move Step {{ taskIdx + 1 }}">
@@ -579,6 +620,7 @@
                         </div>
                       </div>
                     </div>
+                    }
 
                     <!-- Content Column: Task Row inside Task Card -->
                     <div class="cell-content">
@@ -605,8 +647,8 @@
                             @if (st.task.link || (st.task.checks && st.task.checks.length > 0)) {
                             <div class="card-config-group">
                               @if (st.task.link) {
-                              <a [href]="st.task.link" target="_blank" rel="noopener noreferrer" class="resource-chip xs"
-                                title="Open step resource: {{ st.task.link }}">
+                              <a [href]="st.task.link" target="_blank" rel="noopener noreferrer"
+                                class="resource-chip xs" title="Open step resource: {{ st.task.link }}">
                                 <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                                   stroke-width="2.5">
                                   <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
@@ -634,10 +676,8 @@
                       <div class="action-control-box task-actions-box action-menu-container">
                         <button type="button" class="btn-action-menu-trigger xs"
                           [class.active]="openActionMenuKey() === 'task-' + st.id"
-                          [attr.aria-expanded]="openActionMenuKey() === 'task-' + st.id"
-                          aria-haspopup="menu"
-                          (click)="toggleActionMenu('task-' + st.id, $event)"
-                          title="Task actions"
+                          [attr.aria-expanded]="openActionMenuKey() === 'task-' + st.id" aria-haspopup="menu"
+                          (click)="toggleActionMenu('task-' + st.id, $event)" title="Task actions"
                           [attr.aria-label]="'Actions menu for ' + st.task.title">
                           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                             stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -654,7 +694,9 @@
                             (click)="closeActionMenu(); openEditTaskDialog(st, stage.id)">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                               stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                              <path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path>
+                              <path
+                                d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z">
+                              </path>
                               <path d="m15 5 4 4"></path>
                             </svg>
                             <span>Edit</span>
@@ -681,7 +723,8 @@
                       <div class="pct-control-box task-pct-box" [class.main-task]="st.isMain"
                         title="Step {{ taskIdx + 1 }} Weight &amp; Percentage">
                         <span class="pct-value task-pct">{{ taskWeightPercent(st, stage) }}%</span>
-                        <div class="weight-control" (mousedown)="$event.stopPropagation()" (pointerdown)="$event.stopPropagation()">
+                        <div class="weight-control" (mousedown)="$event.stopPropagation()"
+                          (pointerdown)="$event.stopPropagation()">
                           @if (editingWeightTaskId() === getTaskEditKey(st)) {
                           <input type="number" class="weight-quick-input" [class.has-error]="!!inlineTaskWeightError()"
                             min="0.01" step="0.5" [value]="inlineTaskWeightValue()"
