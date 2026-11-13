@@ -1,128 +1,186 @@
-<div class="home-container">
-  <!-- Welcome Hero Header -->
-  <header class="home-hero">
-    <div class="hero-content">
-      <div class="hero-badge-row">
-        <span class="role-badge" [class.badge-admin]="isAdmin()" [class.badge-mod]="isModerator()" [class.badge-trainee]="isTrainee()">
-          {{ getRoleBadgeLabel() }}
-        </span>
-        @if (user()?.accountStatus; as status) {
-          <span class="status-badge" [class.status-active]="status === 'ACTIVE'" [class.status-inactive]="status === 'INACTIVE'">
-            {{ status }}
-          </span>
-        }
-      </div>
-      <h1 class="hero-title">Welcome back, {{ user()?.fullName || 'Aikidoka' }}</h1>
-      <p class="hero-subtitle">
-        @if (isAdmin()) {
-          Complete curriculum administration, weight balancing, and membership management center.
-        } @else if (isModerator()) {
-          Member registry, subscription tracking, and status administration portal.
-        } @else {
-          Track your martial arts journey, master requirements, and level up your techniques.
-        }
-      </p>
-    </div>
-  </header>
-
-  <!-- Inactive Subscription Alert -->
-  @if (isInactive()) {
-    <div class="inactive-alert-banner">
-      <div class="alert-icon">⚠️</div>
-      <div class="alert-text">
-        <strong>Membership Notice:</strong> Your subscription is currently expired or inactive.
-        Please renew with your dojo administrator to submit progress updates.
-      </div>
-    </div>
-  }
-
-  <!-- Action Cards Grid -->
-  <section class="cards-grid" aria-label="Portal Navigation Actions">
-
-    <!-- Admin: Coach Roadmap Builder Card -->
-    @if (isAdmin()) {
-      <div class="action-card card-builder">
-        <div class="card-icon-wrapper icon-builder">
-          <i class="fa-solid fa-diagram-project"></i>
+<div class="home-canvas">
+  <div class="workspace-container">
+    <!-- Welcome Hero Header -->
+    <header class="home-hero">
+      <div class="hero-brand-anchor">
+        <div class="hero-logo-frame">
+          <img src="assets/aikichun-logo.png" alt="Aikichun Insignia" class="hero-logo-img" />
         </div>
-        <div class="card-body">
-          <h2 class="card-title">Coach Roadmap Builder</h2>
-          <p class="card-description">
-            Design and organize curriculum levels, stages, competencies, and 3-tier task checks with drag-and-drop reordering.
+        <div class="hero-text-content">
+          <div class="hero-meta-row">
+            <span class="role-badge" [class.badge-admin]="isAdmin()" [class.badge-mod]="isModerator()" [class.badge-trainee]="isTrainee()">
+              {{ getRoleBadgeLabel() }}
+            </span>
+            @if (user()?.accountStatus; as status) {
+              <span class="status-badge" [class.status-active]="status === 'ACTIVE'" [class.status-inactive]="status === 'INACTIVE'">
+                <span class="status-dot"></span>
+                {{ status }}
+              </span>
+            }
+          </div>
+          <h1 class="hero-title">Welcome back, {{ user()?.fullName || 'Aikidoka' }}</h1>
+          <p class="hero-subtitle">
+            @if (isAdmin()) {
+              Curriculum administration, progression balancing, and membership authority center.
+            } @else if (isModerator()) {
+              Member registry, subscription tracking, and status administration portal.
+            } @else {
+              Track your tactical martial arts journey, master requirements, and advance your technique.
+            }
           </p>
         </div>
-        <div class="card-footer">
-          <a routerLink="/coach/roadmap" class="card-btn btn-red">
-            <span>Open Builder</span>
-            <i class="fa-solid fa-arrow-right"></i>
-          </a>
+      </div>
+    </header>
+
+    <!-- Inactive Subscription Alert -->
+    @if (isInactive()) {
+      <div class="inactive-alert-banner" role="alert">
+        <div class="alert-icon-box">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path>
+            <line x1="12" y1="9" x2="12" y2="13"></line>
+            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+          </svg>
+        </div>
+        <div class="alert-body">
+          <span class="alert-title">Membership Status: Inactive</span>
+          <span class="alert-desc">Your subscription is currently expired or inactive. Please contact your dojo administrator to renew and submit progress updates.</span>
         </div>
       </div>
     }
 
-    <!-- Admin & Moderator: Users & Subscription Management Card -->
-    @if (isAdmin() || isModerator()) {
-      <div class="action-card card-users">
-        <div class="card-icon-wrapper icon-users">
-          <i class="fa-solid fa-users-gear"></i>
-        </div>
-        <div class="card-body">
-          <h2 class="card-title">Users & Subscriptions</h2>
-          <p class="card-description">
-            Manage member accounts, update subscription validity dates, activate trainees, and review registrations.
-          </p>
-        </div>
-        <div class="card-footer">
-          <a routerLink="/admin/users" class="card-btn btn-secondary">
-            <span>Manage Users</span>
-            <i class="fa-solid fa-arrow-right"></i>
-          </a>
-        </div>
-      </div>
-    }
+    <!-- Action Cards Grid -->
+    <section class="cards-grid" aria-label="Portal Navigation Actions">
 
-    <!-- Trainee: My Progress Card -->
-    @if (isTrainee()) {
-      <div class="action-card card-progress">
-        <div class="card-progress-layout">
-          <div class="card-progress-info">
-            <div class="card-icon-wrapper icon-progress">
-              <i class="fa-solid fa-award"></i>
+      <!-- Admin: Coach Roadmap Builder Card -->
+      @if (isAdmin()) {
+        <div class="action-card card-builder card-tier-1">
+          <div class="card-header-bar">
+            <div class="card-icon-wrapper icon-builder">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="6" height="6" rx="1"></rect>
+                <rect x="15" y="3" width="6" height="6" rx="1"></rect>
+                <rect x="9" y="15" width="6" height="6" rx="1"></rect>
+                <path d="M6 9v3a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V9"></path>
+                <path d="M12 13v2"></path>
+              </svg>
             </div>
-            <h2 class="card-title">My Curriculum Progress</h2>
+            <span class="card-badge badge-tier-1">Curriculum Architecture</span>
+          </div>
+          <div class="card-body">
+            <h2 class="card-title">Coach Roadmap Builder</h2>
             <p class="card-description">
-              Review current belt requirements, practice technique checks, and monitor your personal mastery metrics.
+              Design and organize curriculum levels, stages, competencies, and 3-tier task checks with drag-and-drop hierarchy.
             </p>
-            <div class="progress-stats-row">
-              <div class="stat-pill">
-                <span class="stat-label">Tasks Done</span>
-                <span class="stat-num">{{ completedTasks() }} / {{ totalTasks() }}</span>
+          </div>
+          <div class="card-footer">
+            <a routerLink="/coach/roadmap" class="btn btn-primary w-full">
+              <span>Open Builder</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+                <polyline points="12 5 19 12 12 19"></polyline>
+              </svg>
+            </a>
+          </div>
+        </div>
+      }
+
+      <!-- Admin & Moderator: Users & Subscription Management Card -->
+      @if (isAdmin() || isModerator()) {
+        <div class="action-card card-users card-tier-2">
+          <div class="card-header-bar">
+            <div class="card-icon-wrapper icon-users">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                <circle cx="9" cy="7" r="4"></circle>
+                <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+                <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+              </svg>
+            </div>
+            <span class="card-badge badge-tier-2">Member Registry</span>
+          </div>
+          <div class="card-body">
+            <h2 class="card-title">Users & Subscriptions</h2>
+            <p class="card-description">
+              Manage member accounts, update subscription validity dates, activate trainees, and review registrations.
+            </p>
+          </div>
+          <div class="card-footer">
+            <a routerLink="/admin/users" class="btn btn-secondary w-full">
+              <span>Manage Users</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+                <polyline points="12 5 19 12 12 19"></polyline>
+              </svg>
+            </a>
+          </div>
+        </div>
+      }
+
+      <!-- Trainee: My Progress Card -->
+      @if (isTrainee()) {
+        <div class="action-card card-progress card-tier-1">
+          <div class="card-progress-layout">
+            <div class="card-progress-info">
+              <div class="card-header-bar">
+                <div class="card-icon-wrapper icon-progress">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <circle cx="12" cy="12" r="6"></circle>
+                    <circle cx="12" cy="12" r="2"></circle>
+                  </svg>
+                </div>
+                <span class="card-badge badge-tier-1">Tactical Progression</span>
+              </div>
+              <h2 class="card-title">My Curriculum Progress</h2>
+              <p class="card-description">
+                Review belt requirements, practice technique checks, and track your personal mastery progression metrics.
+              </p>
+              <div class="progress-stats-row">
+                <div class="stat-pill">
+                  <span class="stat-label">Tasks Completed</span>
+                  <div class="stat-value-group">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="m9 11 3 3L22 4"></path>
+                      <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+                    </svg>
+                    <span class="stat-num">{{ completedTasks() }} / {{ totalTasks() }}</span>
+                  </div>
+                </div>
+                @if (roadmap()?.name; as name) {
+                  <div class="stat-pill">
+                    <span class="stat-label">Active Curriculum</span>
+                    <span class="stat-tag">{{ name }}</span>
+                  </div>
+                }
               </div>
             </div>
+
+            <div class="card-ring-wrapper">
+              <app-progress-ring
+                [percentage]="overallProgress()"
+                [size]="104"
+                [strokeWidth]="8"
+                color="#D6CC8F"
+                trackColor="rgba(214, 204, 143, 0.12)"
+                textSize="18px">
+              </app-progress-ring>
+              <span class="ring-label">Curriculum Mastery</span>
+            </div>
           </div>
 
-          <div class="card-ring-wrapper">
-            <app-progress-ring
-              [percentage]="overallProgress()"
-              [size]="96"
-              [strokeWidth]="8"
-              color="#22c55e"
-              trackColor="rgba(255, 255, 255, 0.1)"
-              textSize="18px">
-            </app-progress-ring>
-            <span class="ring-label">Curriculum Mastery</span>
+          <div class="card-footer">
+            <a routerLink="/trainee" class="btn btn-primary">
+              <span>View Full Roadmap</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+                <polyline points="12 5 19 12 12 19"></polyline>
+              </svg>
+            </a>
           </div>
         </div>
+      }
 
-        <div class="card-footer">
-          <a routerLink="/trainee" class="card-btn btn-green">
-            <span>View Full Roadmap</span>
-            <i class="fa-solid fa-arrow-right"></i>
-          </a>
-        </div>
-      </div>
-    }
-
-  </section>
+    </section>
+  </div>
 </div>
-

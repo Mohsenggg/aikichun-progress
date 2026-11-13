@@ -21,6 +21,7 @@ export class HomeComponent implements OnInit {
   readonly isAdmin = this.auth.isAdmin;
   readonly isModerator = this.auth.isModerator;
   readonly isTrainee = this.auth.isTrainee;
+  readonly accountStatus = this.auth.accountStatus;
   readonly isInactive = computed(() => this.auth.accountStatus() === 'INACTIVE');
 
   readonly roadmap = this.traineeRoadmapService.roadmap;
@@ -44,6 +45,6 @@ export class HomeComponent implements OnInit {
     const r = this.role();
     if (r === 'admin') return 'ADMINISTRATOR';
     if (r === 'moderator') return 'MODERATOR';
-    return 'TRAINEE MEMBER';
+    return 'TRAINEE';
   }
 }

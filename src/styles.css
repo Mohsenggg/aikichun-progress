@@ -15,13 +15,31 @@
   --black-80: rgba(0, 0, 0, 0.8);
   --font-heading: 'Inter', sans-serif;
 
+  /* Brand Identity Palette from Logo */
+  --brand-pine: #20371B;
+  --brand-pine-deep: #121E18;
+  --brand-woodland: #1D2E26;
+  --brand-olive: #475941;
+  --brand-olive-btn: #6B7F46;
+  --brand-olive-btn-hover: #7A9052;
+  --brand-sage: #88905D;
+  --brand-sage-light: #A3AD7A;
+  --brand-sand: #D6CC8F;
+  --brand-sand-muted: #D6C9A1;
+  --brand-gunmetal: #8C9094;
+  --brand-charcoal: #52565A;
+  --brand-offwhite: #F4F7F4;
+  --brand-border: #2E4236;
+  --brand-border-light: #3E5445;
+  --brand-error: #C95B50;
+
   /* New Theme Variables */
-  --color-primary: #22c55e;
-  /* Green for progress */
+  --color-primary: #6B7F46;
+  /* Tactical olive for primary actions */
   --color-surface: rgba(255, 255, 255, 0.05);
   --color-border: rgba(255, 255, 255, 0.1);
-  --color-text-primary: var(--white);
-  --color-text-secondary: var(--white-70);
+  --color-text-primary: var(--brand-offwhite);
+  --color-text-secondary: rgba(255, 255, 255, 0.7);
   --radius-sm: 4px;
   --radius-md: 8px;
   --radius-lg: 12px;

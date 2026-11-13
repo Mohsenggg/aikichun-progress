@@ -56,7 +56,7 @@ export class RoadmapBuilderComponent implements OnInit {
   inlineEditCode = signal('');
   inlineEditLink = signal('');
   inlineEditWeight = signal<number>(10);
-  inlineEditColor = signal('#d92027');
+  inlineEditColor = signal('#88905D');
   inlineEditError = signal<string | null>(null);
 
   // New Level Inline Input
@@ -76,7 +76,7 @@ export class RoadmapBuilderComponent implements OnInit {
 
   // New Priority Stage Inline Input
   newPriorityName = signal('');
-  newPriorityColor = signal('#d92027');
+  newPriorityColor = signal('#88905D');
   newPriorityDesc = signal('');
   newPriorityError = signal<string | null>(null);
 
@@ -1062,11 +1062,11 @@ export class RoadmapBuilderComponent implements OnInit {
       kind: 'priorityStage',
       id: p.id,
       initialName: p.name,
-      initialColor: p.color || '#d92027',
+      initialColor: p.color || '#88905D',
       initialDescription: p.description
     });
     this.inlineEditValue.set(p.name);
-    this.inlineEditColor.set(p.color || '#d92027');
+    this.inlineEditColor.set(p.color || '#88905D');
     this.inlineEditDescription.set(p.description || '');
     this.inlineEditError.set(null);
   }
@@ -1108,7 +1108,7 @@ export class RoadmapBuilderComponent implements OnInit {
     }).subscribe({
       next: () => {
         this.newPriorityName.set('');
-        this.newPriorityColor.set('#d92027');
+        this.newPriorityColor.set('#88905D');
         this.newPriorityDesc.set('');
         this.newPriorityError.set(null);
       },
