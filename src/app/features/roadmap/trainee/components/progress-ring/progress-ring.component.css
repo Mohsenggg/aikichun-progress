@@ -26,8 +26,9 @@
   left: 50%;
   transform: translate(-50%, -50%);
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
   font-weight: 700;
-  color: var(--color-text-primary);
+  color: var(--brand-offwhite, #F4F7F4);
   line-height: 1;
   text-align: center;
 }

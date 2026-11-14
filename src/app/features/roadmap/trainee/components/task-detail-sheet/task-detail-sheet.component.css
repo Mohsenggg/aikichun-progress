@@ -2,17 +2,18 @@
   position: fixed;
   inset: 0;
   z-index: 1000;
-  background: rgba(var(--color-environment-rgb), 0.82);
-  backdrop-filter: blur(8px);
+  background: rgba(18, 30, 24, 0.82);
+  backdrop-filter: blur(4px);
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  animation: backdropFade 0.25s ease;
+  animation: backdropFade 0.22s ease;
 }
 
 @media (min-width: 768px) {
   .sheet-backdrop {
     align-items: center;
+    padding: 1.25rem;
   }
 }
 
@@ -22,25 +23,25 @@
 }
 
 .sheet-dialog {
-  background: var(--color-environment);
-  border: 1px solid var(--color-border);
-  border-top-left-radius: 24px;
-  border-top-right-radius: 24px;
+  background: #1B2B22;
+  border: 1px solid #32473A;
+  border-top-left-radius: 16px;
+  border-top-right-radius: 16px;
   width: 100%;
   max-width: 560px;
   max-height: 85vh;
   display: flex;
   flex-direction: column;
-  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.6);
-  animation: slideUpMobile 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
+  animation: slideUpMobile 0.28s cubic-bezier(0.16, 1, 0.3, 1);
   overflow: hidden;
 }
 
 @media (min-width: 768px) {
   .sheet-dialog {
-    border-radius: 20px;
+    border-radius: 12px;
     max-height: 80vh;
-    animation: modalPopDesktop 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    animation: modalPopDesktop 0.22s cubic-bezier(0.16, 1, 0.3, 1);
   }
 }
 
@@ -50,14 +51,14 @@
 }
 
 @keyframes modalPopDesktop {
-  from { transform: scale(0.95); opacity: 0; }
+  from { transform: scale(0.96); opacity: 0; }
   to { transform: scale(1); opacity: 1; }
 }
 
 .sheet-drag-handle {
   width: 40px;
   height: 4px;
-  background: rgba(var(--color-neutral-rgb), 0.55);
+  background: #3E5445;
   border-radius: 2px;
   margin: 10px auto 4px;
   flex-shrink: 0;
@@ -73,138 +74,149 @@
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
-  padding: 16px 20px 8px;
+  gap: 0.75rem;
+  padding: 1.15rem 1.35rem 0.65rem;
 }
 
 .sheet-title-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 0.5rem;
   flex: 1;
 }
 
 .sheet-main-star {
-  color: var(--color-attention);
-  font-size: 20px;
+  color: #D6CC8F;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
+  filter: drop-shadow(0 0 4px rgba(214, 204, 143, 0.35));
 }
 
 .sheet-title {
   margin: 0;
-  font-size: 18px;
+  font-size: 1.12rem;
   font-weight: 700;
-  color: var(--color-text-primary);
-  line-height: 1.3;
+  color: #F4F7F4;
+  line-height: 1.35;
 }
 
 .sheet-close-btn {
-  background: var(--color-surface);
-  border: none;
-  color: var(--color-neutral);
+  background: #24372C;
+  border: 1px solid #384B3E;
+  color: #A7B2AA;
   width: 32px;
   height: 32px;
-  border-radius: 50%;
+  border-radius: 6px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 14px;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: all 0.15s ease;
   flex-shrink: 0;
 }
 
 .sheet-close-btn:hover {
-  background: rgba(var(--color-neutral-rgb), 0.16);
-  color: var(--color-text-primary);
+  background: #31493A;
+  color: #F4F7F4;
+  border-color: #D6CC8F;
 }
 
 .sheet-meta-row {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 0 20px 12px;
+  gap: 0.5rem;
+  padding: 0 1.35rem 0.85rem;
   flex-wrap: wrap;
 }
 
 .sheet-code-badge {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 12px;
-  padding: 2px 8px;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.15rem 0.45rem;
+  background: #101A14;
+  border: 1px solid #384B3E;
   border-radius: 4px;
-  color: var(--color-neutral);
+  color: #D6CC8F;
 }
 
 .sheet-status-badge {
-  font-size: 12px;
-  font-weight: 600;
-  padding: 2px 8px;
-  border-radius: 6px;
-  background: var(--color-surface);
-  color: var(--color-neutral);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 0.18rem 0.5rem;
+  border-radius: 4px;
+  background: #203127;
+  color: #A7B2AA;
+  border: 1px solid #384B3E;
 }
 
 .sheet-status-badge.status-completed {
-  background: rgba(var(--color-progress-rgb), 0.1);
-  color: var(--color-progress);
-  border: 1px solid rgba(var(--color-progress-rgb), 0.3);
+  background: rgba(132, 176, 103, 0.16);
+  color: #84B067;
+  border: 1px solid rgba(132, 176, 103, 0.35);
 }
 
 .sheet-status-badge.status-in-progress {
-  background: transparent;
-  color: var(--color-neutral);
-  border: 1px solid var(--color-border);
+  background: rgba(214, 204, 143, 0.14);
+  color: #D6CC8F;
+  border: 1px solid rgba(214, 204, 143, 0.32);
 }
 
 .sheet-progress-summary {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 12px;
-  color: var(--color-neutral);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.76rem;
+  color: #A7B2AA;
   margin-left: auto;
 }
 
 .sheet-progress-track {
   height: 4px;
-  background: rgba(var(--color-neutral-rgb), 0.2);
+  background: #101A14;
+  border-top: 1px solid #283A2F;
+  border-bottom: 1px solid #283A2F;
   width: 100%;
 }
 
 .sheet-progress-fill {
   height: 100%;
-  background: var(--color-progress);
+  background: #6B7F46;
+  border-right: 2px solid #D6CC8F;
   transition: width 0.4s ease;
 }
 
 .sheet-body {
-  padding: 20px;
+  padding: 1.25rem 1.35rem 1.5rem;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 1.25rem;
 }
 
 .sheet-section {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 0.5rem;
 }
 
 .sheet-section-title {
   margin: 0;
-  font-size: 12px;
+  font-size: 0.72rem;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--color-neutral);
+  letter-spacing: 0.06em;
+  color: #A7B2AA;
 }
 
 .sheet-desc-text {
   margin: 0;
-  font-size: 14px;
+  font-size: 0.88rem;
   line-height: 1.6;
-  color: var(--color-text-primary);
+  color: #F4F7F4;
   white-space: pre-wrap;
 }
 
@@ -212,61 +224,61 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 16px;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: 10px;
-  color: var(--color-text-primary);
+  padding: 0.75rem 1rem;
+  background: #24372C;
+  border: 1px solid #3E5445;
+  border-radius: 8px;
+  color: #F4F7F4;
   text-decoration: none;
-  font-size: 14px;
+  font-size: 0.88rem;
   font-weight: 600;
   transition: all 0.2s ease;
 }
 
 .sheet-resource-btn:hover {
-  background: rgba(var(--color-neutral-rgb), 0.12);
-  border-color: rgba(var(--color-neutral-rgb), 0.5);
+  background: #31493A;
+  border-color: #D6CC8F;
 }
 
 .sheet-external-icon {
-  font-size: 13px;
-  color: var(--color-neutral);
+  color: #D6CC8F;
+  flex-shrink: 0;
 }
 
 .sheet-checks-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 0.5rem;
 }
 
 .sheet-check-card {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
-  padding: 12px 14px;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: 10px;
+  gap: 0.75rem;
+  padding: 0.75rem 0.9rem;
+  background: #17251D;
+  border: 1px solid #283A2F;
+  border-radius: 8px;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: all 0.18s ease;
 }
 
 .sheet-check-card:hover {
-  background: var(--color-surface);
-  border-color: rgba(var(--color-neutral-rgb), 0.45);
+  background: #1D2E25;
+  border-color: #3E5445;
 }
 
 .sheet-check-card.sheet-check-done {
-  background: rgba(var(--color-progress-rgb), 0.06);
-  border-color: rgba(var(--color-progress-rgb), 0.25);
+  background: rgba(132, 176, 103, 0.12);
+  border-color: rgba(132, 176, 103, 0.35);
 }
 
 .sheet-check-checkbox {
-  width: 22px;
-  height: 22px;
-  border-radius: 6px;
-  border: 2px solid var(--color-neutral);
-  background: var(--color-environment);
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  border: 1.5px solid #475941;
+  background: #101A14;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -274,16 +286,18 @@
   padding: 0;
   flex-shrink: 0;
   margin-top: 1px;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: all 0.18s ease;
 }
 
 .sheet-check-checkbox.checked {
-  background: var(--color-progress);
-  border-color: var(--color-progress);
+  background: #6B7F46;
+  border-color: #84B067;
 }
 
 .sheet-check-checkbox .check-svg {
-  stroke: var(--color-environment);
+  width: 12px;
+  height: 12px;
+  stroke: #F4F7F4;
 }
 
 .sheet-check-content {
@@ -291,32 +305,38 @@
 }
 
 .sheet-check-name {
-  font-size: 14px;
+  font-size: 0.86rem;
   font-weight: 600;
-  color: var(--color-text-primary);
-  line-height: 1.3;
+  color: #F4F7F4;
+  line-height: 1.35;
 }
 
 .sheet-check-desc {
-  font-size: 12px;
-  color: var(--color-neutral);
-  margin-top: 3px;
-  line-height: 1.4;
+  font-size: 0.78rem;
+  color: #A7B2AA;
+  margin-top: 2px;
+  line-height: 1.45;
 }
 
 .sheet-zero-checks-box {
-  padding: 8px 0;
+  padding: 0.25rem 0;
 }
 
 .sheet-zero-checks-box .zero-check-alert {
-  color: var(--color-text-primary);
-  background: rgba(var(--color-attention-rgb), 0.12);
-  border: 1px solid rgba(var(--color-attention-rgb), 0.35);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: #E5B558;
+  background: rgba(229, 181, 88, 0.12);
+  border: 1px solid rgba(229, 181, 88, 0.35);
   border-radius: 6px;
-  padding: 4px 10px;
+  padding: 0.35rem 0.75rem;
 }
 
 :is(button, a):focus-visible {
-  outline: 2px solid var(--color-progress);
-  outline-offset: 2px;
+  outline: none;
+  border-color: #D6CC8F;
+  box-shadow: 0 0 0 2px rgba(214, 204, 143, 0.25);
 }

@@ -14,8 +14,8 @@ export class ProgressRingComponent {
   }
   @Input() size = 44;
   @Input() strokeWidth = 4;
-  @Input() color = 'var(--color-progress)';
-  @Input() trackColor = 'rgba(var(--color-neutral-rgb), 0.22)';
+  @Input() color = '#D6CC8F';
+  @Input() trackColor = 'rgba(214, 204, 143, 0.14)';
   @Input() showText = true;
   @Input() textSize = '11px';
 

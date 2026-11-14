@@ -6,23 +6,23 @@
 .priority-chip-btn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
+  gap: 0.4rem;
+  padding: 0.2rem 0.6rem;
+  background: #17251D;
+  border: 1px solid #384B3E;
   border-radius: 9999px;
-  color: var(--color-text-primary);
-  font-size: 12px;
-  font-weight: 500;
+  color: #F4F7F4;
+  font-size: 0.72rem;
+  font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s ease;
-  min-height: 28px;
+  transition: all 0.15s ease;
+  min-height: 26px;
   user-select: none;
 }
 
 .priority-chip-btn:hover {
-  background: rgba(var(--color-neutral-rgb), 0.1);
-  border-color: rgba(var(--color-neutral-rgb), 0.5);
+  background: #203127;
+  border-color: #D6CC8F;
 }
 
 .priority-dot {
@@ -38,26 +38,26 @@
 
 @media (max-width: 480px) {
   .priority-chip-btn {
-    padding: 3px 8px;
-    font-size: 10px;
-    gap: 5px;
-    min-height: 26px;
+    padding: 0.15rem 0.45rem;
+    font-size: 0.64rem;
+    gap: 0.3rem;
+    min-height: 24px;
   }
 }
 
 /* Popover Modal/Tooltip */
 .priority-popover {
   position: absolute;
-  top: calc(100% + 8px);
+  top: calc(100% + 6px);
   left: 0;
   z-index: 100;
   width: 260px;
-  background: var(--color-environment);
-  border: 1px solid var(--color-border);
-  border-radius: 12px;
-  padding: 14px;
-  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.35);
-  animation: popoverFadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  background: #14211A;
+  border: 1px solid #384B3E;
+  border-radius: 8px;
+  padding: 0.85rem;
+  box-shadow: 0 12px 28px -4px rgba(0, 0, 0, 0.7), 0 4px 12px -2px rgba(0, 0, 0, 0.5);
+  animation: popoverFadeIn 0.16s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @keyframes popoverFadeIn {
@@ -75,13 +75,13 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 8px;
+  margin-bottom: 0.45rem;
 }
 
 .priority-popover-title-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 0.45rem;
 }
 
 .priority-dot-large {
@@ -93,36 +93,39 @@
 
 .priority-popover-title {
   margin: 0;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--color-text-primary);
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #F4F7F4;
 }
 
 .priority-popover-close {
   background: transparent;
   border: none;
-  color: var(--color-neutral);
+  color: #A7B2AA;
   cursor: pointer;
-  padding: 2px 6px;
-  font-size: 14px;
+  padding: 3px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   border-radius: 4px;
-  transition: all 0.2s ease;
+  transition: all 0.15s ease;
 }
 
 .priority-popover-close:hover {
-  color: var(--color-text-primary);
-  background: rgba(var(--color-neutral-rgb), 0.12);
+  color: #F4F7F4;
+  background: rgba(255, 255, 255, 0.08);
 }
 
 .priority-popover-desc {
   margin: 0;
-  font-size: 13px;
-  color: var(--color-text-primary);
+  font-size: 0.78rem;
+  color: #A7B2AA;
   line-height: 1.5;
 }
 
 .priority-chip-btn:focus-visible,
 .priority-popover-close:focus-visible {
-  outline: 2px solid var(--color-progress);
-  outline-offset: 2px;
+  outline: none;
+  border-color: #D6CC8F;
+  box-shadow: 0 0 0 2px rgba(214, 204, 143, 0.25);
 }
