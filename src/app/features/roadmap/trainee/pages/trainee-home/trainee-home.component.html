@@ -1,184 +1,243 @@
-<div class="trainee-home-page">
-  <!-- Toast Error Notification -->
-  @if (errorMessage()) {
-    <div class="toast-error-banner">
-      <span class="toast-icon">⚠️</span>
-      <span class="toast-msg">{{ errorMessage() }}</span>
-      <button type="button" class="toast-close" (click)="traineeRoadmapService.clearError()">✕</button>
-    </div>
-  }
-
-  <!-- Inactive Subscription Warning Banner -->
-  @if (isSubscriptionInactive()) {
-    <div class="mb-4 p-4 rounded-lg bg-amber-500/15 border border-amber-500/40 text-amber-200 flex items-center gap-3">
-      <i class="fa-solid fa-triangle-exclamation text-lg"></i>
-      <div>
-        <strong class="font-semibold">Subscription Inactive:</strong> Your subscription is currently inactive. Contact your coach/club to renew your membership to record new progress.
-      </div>
-    </div>
-  }
-
-  <!-- Global Header Card -->
-  <header class="global-header-card">
-    <div class="header-top-row">
-      <div class="header-title-group">
-        <span class="header-subtitle">Trainee Progress Portal</span>
-        <h1 class="header-roadmap-title" dir="auto">
-          {{ roadmap()?.name || 'Curriculum Roadmap' }}
-        </h1>
-      </div>
-
-      <div class="header-user-group">
-        <div class="user-avatar-circle">
-          <span>{{ authService.currentUser()?.name?.charAt(0) || '🥋' }}</span>
+<div class="trainee-home-canvas">
+  <div class="trainee-workspace-container">
+    <!-- Toast Error Notification -->
+    @if (errorMessage()) {
+      <div class="toast-error-banner" role="alert">
+        <div class="toast-error-content">
+          <svg class="toast-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="8" x2="12" y2="12"></line>
+            <line x1="12" y1="16" x2="12.01" y2="16"></line>
+          </svg>
+          <span class="toast-msg">{{ errorMessage() }}</span>
         </div>
-        <div class="user-info-text">
-          <span class="user-name">{{ authService.currentUser()?.name || 'Trainee' }}</span>
-          <button type="button" class="logout-btn" (click)="logout()">Sign Out</button>
+        <button type="button" class="toast-close" (click)="traineeRoadmapService.clearError()" aria-label="Dismiss error">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+    }
+
+    <!-- Inactive Subscription Warning Banner -->
+    @if (isSubscriptionInactive()) {
+      <div class="inactive-alert-banner" role="alert">
+        <div class="alert-icon-box">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path>
+            <line x1="12" y1="9" x2="12" y2="13"></line>
+            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+          </svg>
+        </div>
+        <div class="alert-body">
+          <strong class="alert-title">Subscription Inactive:</strong>
+          <span class="alert-desc">Your subscription is currently inactive. Contact your coach or dojo administrator to renew your membership and record new progress.</span>
         </div>
       </div>
-    </div>
+    }
 
-    <!-- Overall Progress Section -->
-    <div class="overall-progress-section">
-      <div class="overall-progress-header">
-        <span class="overall-progress-label">Overall Completion</span>
-        <span class="overall-progress-percentage">
-          {{ roadmap()?.progressSummary?.overallProgressPercentage || 0 | number:'1.0-0' }}%
-        </span>
+    <!-- Global Header Card -->
+    <header class="global-header-card">
+      <div class="header-top-row">
+        <div class="header-brand-cluster">
+          <div class="header-logo-frame">
+            <img src="assets/aikichun-logo.png" alt="Aikichun Insignia" class="header-logo-img" />
+          </div>
+          <div class="header-title-group">
+            <span class="header-subtitle">Trainee Progress Portal</span>
+            <h1 class="header-roadmap-title" dir="auto">
+              {{ roadmap()?.name || 'Curriculum Roadmap' }}
+            </h1>
+          </div>
+        </div>
+
+        <div class="header-user-group">
+          <div class="user-avatar-circle">
+            <span>{{ authService.currentUser()?.name?.charAt(0) || 'A' }}</span>
+          </div>
+          <div class="user-info-text">
+            <span class="user-name">{{ authService.currentUser()?.name || 'Trainee' }}</span>
+            <span class="user-status-tag" [class.is-inactive]="isSubscriptionInactive()">
+              {{ isSubscriptionInactive() ? 'Inactive' : 'Active Member' }}
+            </span>
+          </div>
+        </div>
       </div>
 
-      <div class="overall-progress-bar-track">
-        <div
-          class="overall-progress-bar-fill"
-          [style.width.%]="roadmap()?.progressSummary?.overallProgressPercentage || 0"
-        ></div>
-      </div>
-
-      @if (roadmap()?.progressSummary; as summary) {
-        <div class="overall-progress-metrics">
-          <span class="metric-item">
-            <strong>{{ summary.completedTasksCount }}</strong> completed
-          </span>
-          <span class="metric-dot">•</span>
-          <span class="metric-item">
-            <strong>{{ summary.inProgressTasksCount }}</strong> in progress
-          </span>
-          <span class="metric-dot">•</span>
-          <span class="metric-item">
-            <strong>{{ summary.totalTasksCount }}</strong> total tasks
+      <!-- Overall Progress Section -->
+      <div class="overall-progress-section">
+        <div class="overall-progress-header">
+          <div class="overall-progress-label-group">
+            <svg class="progress-header-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <circle cx="12" cy="12" r="6"></circle>
+              <circle cx="12" cy="12" r="2"></circle>
+            </svg>
+            <span class="overall-progress-label">Overall Curriculum Mastery</span>
+          </div>
+          <span class="overall-progress-percentage">
+            {{ roadmap()?.progressSummary?.overallProgressPercentage || 0 | number:'1.0-0' }}%
           </span>
         </div>
-      }
-    </div>
-  </header>
 
-  <!-- Levels Section -->
-  <main class="levels-section">
-    <!-- <div class="levels-section-header">
-      <h2 class="levels-title">Curriculum Levels</h2>
-      <span class="levels-count-text">
-        {{ roadmap()?.levels?.length || 0 }} Levels in Roadmap
-      </span>
-    </div> -->
-
-    @if (isLoading() && !roadmap()) {
-      <!-- Shimmer Skeleton Loading -->
-      <div class="skeleton-grid">
-        <div class="skeleton-level-card"></div>
-        <div class="skeleton-level-card"></div>
-        <div class="skeleton-level-card"></div>
-      </div>
-    } @else if (roadmap()?.levels && roadmap()!.levels.length > 0) {
-      <div class="levels-grid">
-        @for (lvl of roadmap()!.levels; track lvl.id) {
+        <div class="overall-progress-bar-track">
           <div
-            class="level-card"
-            [class.level-locked]="lvl.isLocked"
-            (click)="openLevel(lvl)"
-            [attr.tabindex]="lvl.isLocked ? -1 : 0"
-            [attr.role]="lvl.isLocked ? 'region' : 'button'"
-            [attr.aria-disabled]="lvl.isLocked"
-          >
-            <!-- Card Main Row: left stats + right title (same alignment as level-hero-card) -->
-            <div class="level-card-main">
-              <div class="level-card-left-cluster">
-                <div class="level-progress-ring-box">
-                  <app-progress-ring
-                    [percentage]="lvl.progressPercentage"
-                    [size]="52"
-                    [strokeWidth]="4.5"
-                    [color]="'var(--color-progress)'"
-                    [textSize]="'11px'"
-                  ></app-progress-ring>
-                </div>
-                <p class="level-card-steps-count">{{ levelTasksCount(lvl) }} Tasks</p>
-              </div>
+            class="overall-progress-bar-fill"
+            [style.width.%]="roadmap()?.progressSummary?.overallProgressPercentage || 0"
+          ></div>
+        </div>
 
-              <div class="level-card-body">
-                <span class="level-number-badge">Level {{ lvl.position }}</span>
-                <h3 class="level-card-title" dir="auto">{{ lvl.name }}</h3>
-              </div>
-            </div>
-
-            <!-- Card Footer (Enter CTA centered) -->
-            <div class="level-card-footer">
-              @if (lvl.isLocked) {
-                <div class="level-lock-badge">
-                  <span class="lock-icon">🔒</span>
-                  <span class="lock-text">Complete previous level to unlock</span>
-                </div>
-              } @else {
-                <span class="level-enter-cta">
-                  <span>Enter Level</span>
-                  <span class="cta-arrow">→</span>
-                </span>
-              }
-            </div>
+        @if (roadmap()?.progressSummary; as summary) {
+          <div class="overall-progress-metrics">
+            <span class="metric-item metric-completed">
+              <span class="metric-status-dot dot-completed"></span>
+              <strong>{{ summary.completedTasksCount }}</strong> completed
+            </span>
+            <span class="metric-divider">•</span>
+            <span class="metric-item metric-progress">
+              <span class="metric-status-dot dot-progress"></span>
+              <strong>{{ summary.inProgressTasksCount }}</strong> in progress
+            </span>
+            <span class="metric-divider">•</span>
+            <span class="metric-item metric-total">
+              <strong>{{ summary.totalTasksCount }}</strong> total tasks
+            </span>
           </div>
         }
       </div>
-    } @else {
-      <!-- Empty Roadmap State -->
-      <div class="empty-roadmap-card">
-        <span class="empty-roadmap-icon">🥋</span>
-        <h3 class="empty-roadmap-title">No curriculum yet</h3>
-        <p class="empty-roadmap-subtitle">Your coach hasn't published any learning levels yet.</p>
-      </div>
-    }
-  </main>
+    </header>
 
-  <!-- Level Description Info Modal -->
-  @if (activeLevelInfoModal(); as modalLvl) {
-    <div class="modal-backdrop" (click)="closeLevelInfo()">
-      <div class="modal-dialog" (click)="$event.stopPropagation()">
-        <div class="modal-header">
-          <div class="modal-title-group">
-            <span class="modal-level-badge">Level {{ modalLvl.position }}</span>
-            <h3 class="modal-title" dir="auto">{{ modalLvl.name }}</h3>
-          </div>
-          <button type="button" class="modal-close-btn" (click)="closeLevelInfo()">✕</button>
+    <!-- Levels Section -->
+    <main class="levels-section">
+      @if (isLoading() && !roadmap()) {
+        <!-- Shimmer Skeleton Loading -->
+        <div class="skeleton-grid">
+          <div class="skeleton-level-card"></div>
+          <div class="skeleton-level-card"></div>
+          <div class="skeleton-level-card"></div>
         </div>
-
-        <div class="modal-body">
-          <h4 class="modal-section-title">Overview & Objectives</h4>
-          <p class="modal-desc-text" dir="auto">
-            {{ modalLvl.description }}
-          </p>
-
-          @if (modalLvl.link) {
-            <a
-              [href]="modalLvl.link"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="modal-link-btn"
+      } @else if (roadmap()?.levels && roadmap()!.levels.length > 0) {
+        <div class="levels-grid">
+          @for (lvl of roadmap()!.levels; track lvl.id) {
+            <div
+              class="level-card"
+              [class.level-locked]="lvl.isLocked"
+              [class.level-completed]="lvl.progressPercentage >= 100"
+              (click)="openLevel(lvl)"
+              [attr.tabindex]="lvl.isLocked ? -1 : 0"
+              [attr.role]="lvl.isLocked ? 'region' : 'button'"
+              [attr.aria-disabled]="lvl.isLocked"
             >
-              <span>Open Level Study Guide</span>
-              <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
-            </a>
+              <!-- Card Main Row: left stats + right title -->
+              <div class="level-card-main">
+                <div class="level-card-left-cluster">
+                  <div class="level-progress-ring-box">
+                    <app-progress-ring
+                      [percentage]="lvl.progressPercentage"
+                      [size]="54"
+                      [strokeWidth]="4.5"
+                      [color]="lvl.progressPercentage >= 100 ? '#84B067' : '#D6CC8F'"
+                      trackColor="rgba(214, 204, 143, 0.14)"
+                      [textSize]="'11px'"
+                    ></app-progress-ring>
+                  </div>
+                  <div class="level-meta-stack">
+                    <span class="level-card-steps-count">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="m9 11 3 3L22 4"></path>
+                        <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+                      </svg>
+                      <span>{{ levelTasksCount(lvl) }} Tasks</span>
+                    </span>
+                  </div>
+                </div>
+
+                <div class="level-card-body">
+                  <span class="level-number-badge">Level {{ lvl.position }}</span>
+                  <h3 class="level-card-title" dir="auto">{{ lvl.name }}</h3>
+                </div>
+              </div>
+
+              <!-- Card Footer (Enter CTA centered) -->
+              <div class="level-card-footer">
+                @if (lvl.isLocked) {
+                  <div class="level-lock-badge">
+                    <svg class="lock-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                      <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                    </svg>
+                    <span class="lock-text">Complete previous level to unlock</span>
+                  </div>
+                } @else {
+                  <span class="level-enter-cta">
+                    <span>Enter Level</span>
+                    <svg class="cta-arrow-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <line x1="5" y1="12" x2="19" y2="12"></line>
+                      <polyline points="12 5 19 12 12 19"></polyline>
+                    </svg>
+                  </span>
+                }
+              </div>
+            </div>
           }
         </div>
+      } @else {
+        <!-- Empty Roadmap State -->
+        <div class="empty-roadmap-card">
+          <div class="empty-roadmap-icon-box">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon>
+            </svg>
+          </div>
+          <h3 class="empty-roadmap-title">No curriculum published yet</h3>
+          <p class="empty-roadmap-subtitle">Your coach has not assigned any progression levels to this roadmap yet.</p>
+        </div>
+      }
+    </main>
+
+    <!-- Level Description Info Modal -->
+    @if (activeLevelInfoModal(); as modalLvl) {
+      <div class="modal-backdrop" (click)="closeLevelInfo()">
+        <div class="modal-dialog" (click)="$event.stopPropagation()">
+          <div class="modal-header">
+            <div class="modal-title-group">
+              <span class="modal-level-badge">Level {{ modalLvl.position }}</span>
+              <h3 class="modal-title" dir="auto">{{ modalLvl.name }}</h3>
+            </div>
+            <button type="button" class="modal-close-btn" (click)="closeLevelInfo()" aria-label="Close modal">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+              </svg>
+            </button>
+          </div>
+
+          <div class="modal-body">
+            <h4 class="modal-section-title">Overview & Objectives</h4>
+            <p class="modal-desc-text" dir="auto">
+              {{ modalLvl.description }}
+            </p>
+
+            @if (modalLvl.link) {
+              <a
+                [href]="modalLvl.link"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="modal-link-btn"
+              >
+                <span>Open Level Study Guide</span>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                  <polyline points="15 3 21 3 21 9"></polyline>
+                  <line x1="10" y1="14" x2="21" y2="3"></line>
+                </svg>
+              </a>
+            }
+          </div>
+        </div>
       </div>
-    </div>
-  }
+    }
+  </div>
 </div>
