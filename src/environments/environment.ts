@@ -5,8 +5,7 @@
 // };
 
 export const environment = {
-  production: true,
+ production: true,
   apiUrl: 'https://aikichunbackend-production.up.railway.app/api/v1',
   backendApiUrl: 'https://aikichunbackend-production.up.railway.app'
 };
-
