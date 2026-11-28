@@ -71,6 +71,10 @@ export class AuthService {
         );
     }
 
+    getProfilePhoto(): Promise<Blob> {
+        return firstValueFrom(this.http.get(`${this.userApiUrl}/photo`, { responseType: 'blob' }));
+    }
+
     async updatePhoto(file: File): Promise<any> {
         const formData = new FormData();
         formData.append('profilePhoto', file);

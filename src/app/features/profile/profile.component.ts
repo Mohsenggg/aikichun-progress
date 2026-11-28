@@ -6,7 +6,6 @@ import {
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { AuthService } from '../../core/auth/auth.service';
-import { environment } from '../../../environments/environment';
 
 @Component({
     selector: 'app-profile',
@@ -24,7 +23,7 @@ export class ProfileComponent implements OnInit, OnChanges, AfterViewInit, OnDes
     private auth = inject(AuthService);
     private fb = inject(FormBuilder);
     private injector = inject(Injector);
-    private apiUrl = environment.backendApiUrl;
+    private profileLoadId = 0;
 
     backendUser = this.auth.backendUser;
     fullProfile = signal<any | null>(null);
@@ -63,11 +62,7 @@ export class ProfileComponent implements OnInit, OnChanges, AfterViewInit, OnDes
 
     email = computed(() => this.backendUser()?.email ?? '');
 
-    profilePhotoUrl = computed(() => {
-        const path = this.fullProfile()?.profilePhotoPath;
-        if (path) return `${this.apiUrl}${path}`;
-        return null;
-    });
+    profilePhotoUrl = signal<string | null>(null);
 
     roleLabel = computed(() => {
         const r = this.backendUser()?.role ?? '';
@@ -135,6 +130,8 @@ export class ProfileComponent implements OnInit, OnChanges, AfterViewInit, OnDes
     }
 
     ngOnDestroy() {
+        this.profileLoadId++;
+        this.clearProfilePhoto();
         this.closeDialog();
     }
 
@@ -180,12 +177,25 @@ export class ProfileComponent implements OnInit, OnChanges, AfterViewInit, OnDes
     }
 
     async loadProfile() {
+        const loadId = ++this.profileLoadId;
         try {
             const profile = await this.auth.getProfile();
+            if (loadId !== this.profileLoadId) return;
             this.fullProfile.set(profile);
+            const photo = profile?.profilePhotoPath ? await this.auth.getProfilePhoto() : null;
+            if (loadId !== this.profileLoadId) return;
+            this.clearProfilePhoto();
+            this.profilePhotoUrl.set(photo ? URL.createObjectURL(photo) : null);
+            this.photoError.set(false);
         } catch {
-            // fallback to backendUser data
+            if (loadId === this.profileLoadId) this.clearProfilePhoto();
         }
+    }
+
+    private clearProfilePhoto() {
+        const url = this.profilePhotoUrl();
+        if (url) URL.revokeObjectURL(url);
+        this.profilePhotoUrl.set(null);
     }
 
     onPhotoError() {
