@@ -36,13 +36,13 @@ export interface Task {
   id: number;
   phaseId: number;
   code?: string | null;
-  name?: string | null;
+  name: string;
   description?: string | null;
   link?: string | null;
   weight: number;
   position: number;
   active: boolean;
-  isContainer: boolean;
+  hasSubtasks: boolean;
   priorityTask: PriorityTask | null;
   checks: CheckDefinition[];
   subtasks: Subtask[];
@@ -101,7 +101,7 @@ export interface TaskRequest {
   phaseId: number;
   priorityId?: number | null;
   code?: string | null;
-  name?: string | null;
+  name: string;
   description?: string | null;
   link?: string | null;
   weight?: number;

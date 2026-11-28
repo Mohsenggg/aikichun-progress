@@ -51,11 +51,11 @@
               [class.input-error]="itemForm.get('title')?.invalid && (itemForm.get('title')?.dirty || itemForm.get('title')?.touched)"
               formControlName="title"
               [placeholder]="isTaskMode ? 'e.g., Kamae & Tai Sabaki' : 'e.g., Forward Roll (Mae Ukemi)'"
-              [attr.maxlength]="isTaskMode ? 150 : 255"
+              maxlength="255"
               autofocus />
             @if (itemForm.get('title')?.invalid && (itemForm.get('title')?.dirty || itemForm.get('title')?.touched)) {
               <span class="field-error">
-                {{ isTaskMode ? 'Task name is required (max 150 chars)' : 'Subtask title is required (max 255 chars)' }}
+                {{ isTaskMode ? 'Task name is required (max 255 chars)' : 'Subtask title is required (max 255 chars)' }}
               </span>
             }
           </div>
@@ -135,14 +135,14 @@
         }
 
         <!-- Check Definitions Section -->
-        @if (isEditingContainerTask) {
+        @if (isEditingTaskWithSubtasks) {
           <div class="checks-section">
             <div class="checks-section-header">
               <div class="checks-section-title-row">
-                <span class="checks-section-label">Check Definitions (Container Mode)</span>
+                <span class="checks-section-label">Check Definitions</span>
               </div>
               <p class="checks-section-desc">
-                This task currently contains subtasks. Check definitions cannot be assigned directly to a container task; manage checks on each subtask instead.
+                This task has subtasks — checks are managed on its subtasks instead.
               </p>
             </div>
           </div>
@@ -160,7 +160,7 @@
                 }
               </div>
               <p class="checks-section-desc">
-                Select the criteria a trainee must complete for this {{ isTaskMode ? 'leaf task' : 'subtask' }}.
+                Select the criteria a trainee must complete for this {{ isTaskMode ? 'task' : 'subtask' }}.
               </p>
             </div>
 

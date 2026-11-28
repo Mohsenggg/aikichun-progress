@@ -82,7 +82,7 @@ export class RoadmapService {
               ...phase,
               tasks: (phase.tasks || []).map(task => ({
                 ...task,
-                isContainer: Boolean(task.isContainer ?? ((task.subtasks?.length ?? 0) > 0)),
+                hasSubtasks: Boolean(task.hasSubtasks ?? ((task.subtasks?.length ?? 0) > 0)),
                 checks: task.checks || [],
                 subtasks: (task.subtasks || []).map(sub => ({
                   ...sub,
@@ -281,7 +281,7 @@ export class RoadmapService {
             ...newTask,
             checks: newTask.checks || [],
             subtasks: newTask.subtasks || [],
-            isContainer: Boolean(newTask.isContainer)
+            hasSubtasks: Boolean(newTask.hasSubtasks)
           };
           const updatedPhases = current.phases.map(ph =>
             ph.id === req.phaseId ? { ...ph, tasks: [...ph.tasks, normalized] } : ph
@@ -339,7 +339,7 @@ export class RoadmapService {
                 position: updated.position,
                 active: updated.active,
                 priorityTask: updated.priorityTask,
-                isContainer: Boolean(updated.isContainer ?? t.isContainer),
+                hasSubtasks: Boolean(updated.hasSubtasks ?? t.hasSubtasks),
                 checks: updated.checks ?? t.checks ?? [],
                 subtasks: updated.subtasks ?? t.subtasks ?? []
               };
@@ -438,7 +438,7 @@ export class RoadmapService {
                 : t.subtasks;
               return {
                 ...t,
-                isContainer: true,
+                hasSubtasks: true,
                 checks: [],
                 subtasks: [...existingSubs, normalized]
               };
@@ -532,7 +532,7 @@ export class RoadmapService {
               const remaining = t.subtasks.filter(s => s.id !== subtaskId);
               return {
                 ...t,
-                isContainer: remaining.length > 0,
+                hasSubtasks: remaining.length > 0,
                 subtasks: remaining
               };
             })
@@ -570,7 +570,7 @@ export class RoadmapService {
               const found = t.subtasks.find(s => s.id === subtaskId);
               if (found) movedRef = found;
               const remaining = t.subtasks.filter(s => s.id !== subtaskId);
-              return { ...t, isContainer: remaining.length > 0, subtasks: remaining };
+              return { ...t, hasSubtasks: remaining.length > 0, subtasks: remaining };
             }
             return t;
           })
@@ -593,14 +593,14 @@ export class RoadmapService {
             if (exists) {
               return {
                 ...t,
-                isContainer: true,
+                hasSubtasks: true,
                 subtasks: t.subtasks.map(s => s.id === subtaskId ? itemToAdd : s)
               };
             }
             const nextSubs = [...t.subtasks];
             const insertIdx = req.targetPosition ? Math.max(0, Math.min(req.targetPosition - 1, nextSubs.length)) : nextSubs.length;
             nextSubs.splice(insertIdx, 0, itemToAdd);
-            return { ...t, isContainer: true, subtasks: nextSubs };
+            return { ...t, hasSubtasks: true, subtasks: nextSubs };
           })
         }));
 

@@ -60,14 +60,14 @@ export interface TraineeTask {
   phaseId: number;
   priorityTask?: PriorityTaskInfo | null;
   code?: string | null;
-  name?: string | null;
+  name: string;
   description?: string | null;
   link?: string | null;
   weight: number;
   position: number;
   progressPercentage: number;
   percentageOfPhase: number;
-  isContainer: boolean;
+  hasSubtasks: boolean;
   checks: CheckDefinitionItem[];
   progress?: TraineeItemProgress | null;
   subtasks: TraineeSubtask[];

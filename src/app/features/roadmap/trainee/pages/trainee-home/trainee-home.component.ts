@@ -54,11 +54,6 @@ export class TraineeHomeComponent implements OnInit {
     });
   }
 
-  phaseWorkItemsCount(phase: TraineePhase | null | undefined): number {
-    if (!phase?.tasks) return 0;
-    return phase.tasks.reduce((sum, t) => sum + (t.isContainer ? (t.subtasks?.length ?? 0) : 1), 0);
-  }
-
   openPhaseInfo(phase: TraineePhase, event: MouseEvent): void {
     event.stopPropagation();
     this.activePhaseInfoModal.set(phase);

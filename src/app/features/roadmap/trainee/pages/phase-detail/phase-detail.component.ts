@@ -43,11 +43,6 @@ export class PhaseDetailComponent implements OnInit {
     return rm.phases.find(p => p.id === id) || null;
   });
 
-  phaseWorkItemsCount(phase: TraineePhase | null | undefined): number {
-    if (!phase?.tasks) return 0;
-    return phase.tasks.reduce((sum, t) => sum + (t.isContainer ? (t.subtasks?.length ?? 0) : 1), 0);
-  }
-
   ngOnInit(): void {
     this.route.queryParamMap.subscribe(params => {
       const qTraineeId = params.get('traineeId');

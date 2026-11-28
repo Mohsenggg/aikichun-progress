@@ -116,12 +116,15 @@ export class RoadmapBuilderComponent implements OnInit {
   allTaskDropListIds = computed(() => {
     const current = this.roadmap();
     if (!current || !current.phases) return [];
-    return current.phases.flatMap(p => p.tasks || []).map(t => 'task-subtasks-' + t.id);
+    return current.phases
+      .flatMap(p => p.tasks || [])
+      .filter(t => (t.subtasks?.length ?? 0) > 0 || (t.checks?.length ?? 0) === 0)
+      .map(t => 'task-subtasks-' + t.id);
   });
 
-  /** Prevents dragging a Subtask onto a Leaf Task that already has task-level checks. */
+  /** Prevents dragging a Subtask onto a Task that already owns task-level checks. */
   canDropSubtaskIntoTask(task: Task): (drag: CdkDrag<Subtask>) => boolean {
-    return () => task.isContainer || (task.checks?.length ?? 0) === 0;
+    return () => task.hasSubtasks || (task.checks?.length ?? 0) === 0;
   }
 
   // Computed Weight Percentages
@@ -335,7 +338,7 @@ export class RoadmapBuilderComponent implements OnInit {
         phaseId: task.phaseId,
         priorityId: task.priorityTask?.id ?? null,
         code: task.code ?? null,
-        name: task.name ?? '',
+        name: task.name,
         description: task.description ?? null,
         link: task.link ?? null,
         weight: task.weight,
@@ -404,7 +407,7 @@ export class RoadmapBuilderComponent implements OnInit {
       phaseId: task.phaseId,
       priorityId,
       code: task.code ?? null,
-      name: task.name ?? null,
+      name: task.name,
       description: task.description ?? null,
       link: task.link ?? null,
       weight: task.weight,
@@ -492,7 +495,7 @@ export class RoadmapBuilderComponent implements OnInit {
         phaseId: targetPhase.id,
         priorityId: draggedTask.priorityTask?.id ?? null,
         code: draggedTask.code ?? null,
-        name: draggedTask.name ?? null,
+        name: draggedTask.name,
         description: draggedTask.description ?? null,
         link: draggedTask.link ?? null,
         weight: draggedTask.weight,
@@ -515,7 +518,7 @@ export class RoadmapBuilderComponent implements OnInit {
   // --- Subtask Operations ---
 
   canAddSubtask(task: Task): boolean {
-    return task.isContainer || (task.checks?.length ?? 0) === 0;
+    return task.hasSubtasks || (task.checks?.length ?? 0) === 0;
   }
 
   openAddSubtaskDialog(task: Task): void {
@@ -672,7 +675,7 @@ export class RoadmapBuilderComponent implements OnInit {
       });
     } else {
       if (!this.canAddSubtask(targetTask)) {
-        this.roadmapService.setError('Cannot drop subtask into a Leaf Task that has task-level checks.');
+        this.roadmapService.setError('Cannot drop subtask into a Task that already has task-level checks.');
         return;
       }
 
@@ -696,8 +699,8 @@ export class RoadmapBuilderComponent implements OnInit {
         phases: current.phases.map(p => ({
           ...p,
           tasks: p.tasks.map(t => {
-            if (t.id === sourceTaskId) return { ...t, isContainer: reorderedSource.length > 0, subtasks: reorderedSource };
-            if (t.id === targetTask.id) return { ...t, isContainer: true, subtasks: reorderedTarget };
+            if (t.id === sourceTaskId) return { ...t, hasSubtasks: reorderedSource.length > 0, subtasks: reorderedSource };
+            if (t.id === targetTask.id) return { ...t, hasSubtasks: true, subtasks: reorderedTarget };
             return t;
           })
         }))
@@ -954,13 +957,6 @@ export class RoadmapBuilderComponent implements OnInit {
     if (this.openActionMenuKey() !== null) {
       this.openActionMenuKey.set(null);
     }
-  }
-
-  /** Legacy simplified display: unnamed migrated Container Task with exactly 1 Subtask. */
-  isSimplifiedTask(task: Task): boolean {
-    const hasEmptyTitle = !task?.name || !task.name.trim();
-    const hasSingleSubtask = (task?.subtasks?.length ?? 0) === 1;
-    return hasEmptyTitle && hasSingleSubtask;
   }
 
   isPhaseMenuOpen(phase: Phase): boolean {

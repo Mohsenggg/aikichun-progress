@@ -1,5 +1,5 @@
-@if (isLeaf) {
-  <!-- Leaf Task Mode: checks live directly on Task -->
+@if (!hasSubtasks) {
+  <!-- Task with direct checks (0 subtasks) -->
   <div
     class="task-row-container"
     [class.is-completed]="task.progress?.status === 'COMPLETED'"
@@ -107,18 +107,8 @@
       </span>
     </div>
   </div>
-} @else if (isSimplified) {
-  <!-- Legacy simplified container: unnamed Task with single Subtask -->
-  <app-subtask-row
-    [subtask]="sortedSubtasks[0]"
-    [allSubtasks]="sortedSubtasks"
-    [traineeId]="traineeId"
-    [hideTaskPercentage]="true"
-    [parentTaskCode]="task.code"
-    [priority]="task.priorityTask || null"
-  ></app-subtask-row>
 } @else {
-  <!-- Container Task Mode: expandable accordion of Subtasks -->
+  <!-- Task with 1..N nested Subtasks (expandable accordion) -->
   <div
     class="step-card"
     [class.step-expanded]="isExpanded()"

@@ -166,7 +166,7 @@ export class TraineeRoadmapService {
     const phases = roadmap.phases.map(ph => ({
       ...ph,
       tasks: ph.tasks.map(t => {
-        if (t.id !== taskId || t.isContainer || !t.progress) return t;
+        if (t.id !== taskId || t.hasSubtasks || !t.progress) return t;
         return {
           ...t,
           progress: this.toggleCheckInProgress(t.progress, checkDefId, completed)
@@ -249,6 +249,7 @@ export class TraineeRoadmapService {
       let earnedTaskPointsInPhase = 0;
 
       const tasks = phase.tasks.map(task => {
+        totalTasksCount++;
         const taskWeight = task.weight > 0 ? task.weight : 10;
         const percentageOfPhase = totalTaskWeightInPhase > 0
           ? this.round2((taskWeight / totalTaskWeightInPhase) * 100)
@@ -257,8 +258,7 @@ export class TraineeRoadmapService {
         let taskFraction = 0;
         let taskProgressPercentage = 0;
 
-        if (!task.isContainer && task.subtasks.length === 0) {
-          totalTasksCount++;
+        if (!task.hasSubtasks && task.subtasks.length === 0) {
           const totalChecks = task.progress?.totalChecksCount ?? 0;
           const completedChecks = task.progress?.completedChecksCount ?? 0;
           if (totalChecks > 0) {
@@ -273,10 +273,11 @@ export class TraineeRoadmapService {
         } else {
           let totalSubtaskWeightWithChecks = 0;
           let earnedSubtaskPoints = 0;
+          let allCheckableSubtasksCompleted = true;
+          let anySubtaskCheckCompleted = false;
 
           task.subtasks.forEach(sub => {
             if (!sub.active) return;
-            totalTasksCount++;
             const totalChecks = sub.progress.totalChecksCount;
             const completedChecks = sub.progress.completedChecksCount;
             const subWeight = sub.weight > 0 ? sub.weight : 10;
@@ -284,10 +285,11 @@ export class TraineeRoadmapService {
             if (totalChecks > 0) {
               totalSubtaskWeightWithChecks += subWeight;
               earnedSubtaskPoints += subWeight * (completedChecks / totalChecks);
-              if (completedChecks === totalChecks) {
-                completedTasksCount++;
-              } else if (completedChecks > 0) {
-                inProgressTasksCount++;
+              if (completedChecks > 0) {
+                anySubtaskCheckCompleted = true;
+              }
+              if (completedChecks < totalChecks) {
+                allCheckableSubtasksCompleted = false;
               }
             }
           });
@@ -295,6 +297,11 @@ export class TraineeRoadmapService {
           if (totalSubtaskWeightWithChecks > 0) {
             taskFraction = earnedSubtaskPoints / totalSubtaskWeightWithChecks;
             taskProgressPercentage = this.round2(taskFraction * 100);
+            if (allCheckableSubtasksCompleted) {
+              completedTasksCount++;
+            } else if (anySubtaskCheckCompleted) {
+              inProgressTasksCount++;
+            }
           }
         }
 

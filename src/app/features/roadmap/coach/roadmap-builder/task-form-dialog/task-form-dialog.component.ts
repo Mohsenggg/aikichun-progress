@@ -54,7 +54,7 @@ export class TaskFormDialogComponent implements OnChanges, OnInit {
 
   itemForm: FormGroup = this.fb.group({
     code: ['', [Validators.maxLength(50)]],
-    title: ['', [Validators.required, Validators.maxLength(150)]],
+    title: ['', [Validators.required, Validators.maxLength(255)]],
     description: [''],
     link: ['', [Validators.maxLength(500)]],
     weight: [10, [Validators.required, Validators.min(0.01)]],
@@ -71,8 +71,8 @@ export class TaskFormDialogComponent implements OnChanges, OnInit {
     return this.mode?.kind === 'createSubtask' || this.mode?.kind === 'editSubtask';
   }
 
-  get isEditingContainerTask(): boolean {
-    return this.mode?.kind === 'editTask' && (this.mode.task.isContainer || (this.mode.task.subtasks?.length ?? 0) > 0);
+  get isEditingTaskWithSubtasks(): boolean {
+    return this.mode?.kind === 'editTask' && (this.mode.task.hasSubtasks || (this.mode.task.subtasks?.length ?? 0) > 0);
   }
 
   get dialogTitle(): string {
@@ -89,9 +89,9 @@ export class TaskFormDialogComponent implements OnChanges, OnInit {
     if (!this.mode) return '';
     switch (this.mode.kind) {
       case 'createTask': return 'Create a task with optional direct checks (or add subtasks later)';
-      case 'editTask': return this.isEditingContainerTask
-        ? 'Update container task properties (checks are managed on its subtasks)'
-        : 'Update leaf task properties and check definitions';
+      case 'editTask': return this.isEditingTaskWithSubtasks
+        ? 'Update task properties (checks are managed on its subtasks)'
+        : 'Update task properties and check definitions';
       case 'createSubtask': return 'Define a new subtask owned directly by this task';
       case 'editSubtask': return 'Update subtask properties and check definitions';
     }
@@ -111,11 +111,7 @@ export class TaskFormDialogComponent implements OnChanges, OnInit {
       this.editingCheckId.set(null);
 
       const titleControl = this.itemForm.get('title');
-      if (this.isSubtaskMode) {
-        titleControl?.setValidators([Validators.required, Validators.maxLength(255)]);
-      } else {
-        titleControl?.setValidators([Validators.required, Validators.maxLength(150)]);
-      }
+      titleControl?.setValidators([Validators.required, Validators.maxLength(255)]);
       titleControl?.updateValueAndValidity();
 
       if (this.mode.kind === 'editTask') {
@@ -187,7 +183,7 @@ export class TaskFormDialogComponent implements OnChanges, OnInit {
   }
 
   toggleCheck(id: number): void {
-    if (this.isEditingContainerTask) return;
+    if (this.isEditingTaskWithSubtasks) return;
     const s = new Set(this.selectedCheckIds());
     if (s.has(id)) {
       s.delete(id);
@@ -318,7 +314,7 @@ export class TaskFormDialogComponent implements OnChanges, OnInit {
         link: v.link?.trim() ?? '',
         weight: Number(v.weight),
         active: v.active ?? true,
-        checkDefinitionIds: this.isEditingContainerTask ? undefined : checkDefinitionIds
+        checkDefinitionIds: this.isEditingTaskWithSubtasks ? undefined : checkDefinitionIds
       };
       this.roadmapService.updateTask(this.mode.task.id, req).subscribe({
         next: () => {

@@ -30,27 +30,12 @@ export class TaskCardComponent {
     this.isExpanded.update(v => !v);
   }
 
-  get isLeaf(): boolean {
-    return !this.task?.isContainer && (this.task?.subtasks?.length ?? 0) === 0;
-  }
-
-  /** Legacy simplified layout: unnamed migrated Container Task with exactly 1 Subtask. */
-  get isSimplified(): boolean {
-    const hasSingleSubtask = (this.task?.subtasks?.length ?? 0) === 1;
-    const hasEmptyTitle = !this.task?.name || !this.task.name.trim();
-    return hasSingleSubtask && hasEmptyTitle;
+  get hasSubtasks(): boolean {
+    return Boolean(this.task?.hasSubtasks) || (this.task?.subtasks?.length ?? 0) > 0;
   }
 
   get displayName(): string {
-    if (this.task?.name && this.task.name.trim()) {
-      return this.task.name.trim();
-    }
-    const mainSub = this.task?.subtasks?.find(s => s.isMain);
-    if (mainSub?.title) return mainSub.title;
-    if (this.task?.subtasks?.length && this.task.subtasks[0]?.title) {
-      return this.task.subtasks[0].title;
-    }
-    return 'Unnamed Task';
+    return this.task?.name?.trim() || '';
   }
 
   get sortedSubtasks(): TraineeSubtask[] {

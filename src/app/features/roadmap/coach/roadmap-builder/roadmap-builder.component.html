@@ -276,13 +276,12 @@
 
           @for (task of phase.tasks; track task.id; let taskIdx = $index; let isFirstTask = $first; let isLastTask =
           $last) {
-          <div class="stage-card" [class.simplified-stage]="isSimplifiedTask(task)"
+          <div class="stage-card"
             [class.has-open-menu]="isTaskMenuOpen(task)" [style.opacity]="task.active ? 1 : 0.55" cdkDrag
             [cdkDragData]="task">
             <div class="stage-drag-placeholder" *cdkDragPlaceholder></div>
 
-            @if (!isSimplifiedTask(task)) {
-            <!-- Task Row -->
+            <!-- Task Row (always rendered for every direct child of a Phase) -->
             <div class="item-row stage-item-row" [class.has-open-menu]="openActionMenuKey() === 'task-' + task.id">
               @if (showMovementColumn()) {
               <div class="cell-move">
@@ -305,9 +304,7 @@
                         @if (task.code) {
                         <span class="stage-code-badge">{{ task.code }}</span>
                         }
-                        <h4 class="stage-name" [class.unnamed-step]="!task.name">
-                          {{ task.name || 'Unnamed Task' }}
-                        </h4>
+                        <h4 class="stage-name">{{ task.name }}</h4>
                         @if (!task.active) {
                         <span class="stage-code-badge"
                           style="background: rgba(239,68,68,0.15); color: #ef4444;">Inactive</span>
@@ -321,8 +318,8 @@
                           <span class="external-icon">↗</span>
                         </a>
                         }
-                        @if (!task.isContainer && task.checks && task.checks.length > 0) {
-                        <span class="task-checks-badge" [title]="task.checks.length + ' leaf checks configured'">
+                        @if (!task.hasSubtasks && task.checks && task.checks.length > 0) {
+                        <span class="task-checks-badge" [title]="task.checks.length + ' checks configured'">
                           ✓ {{ task.checks.length }}
                         </span>
                         }
@@ -408,9 +405,9 @@
                 </div>
               </div>
             </div>
-            }
 
-            <!-- Subtasks inside Task -->
+            <!-- Subtasks inside Task (rendered when Task has subtasks, or is empty and eligible to accept subtasks) -->
+            @if (task.subtasks.length > 0 || !task.checks || task.checks.length === 0) {
             <div class="stage-tasks">
               @if (!task.subtasks.length) {
               <div class="item-row stage-helper-row">
@@ -419,13 +416,8 @@
                     [cdkDropListData]="task.subtasks" [cdkDropListConnectedTo]="allTaskDropListIds()"
                     [cdkDropListEnterPredicate]="canDropSubtaskIntoTask(task)"
                     (cdkDropListDropped)="onSubtaskDrop($event, task)">
-                    @if (task.checks && task.checks.length > 0) {
-                    <span class="empty-tasks-text">Leaf task ({{ task.checks.length }} check{{ task.checks.length === 1
-                      ? '' : 's' }} assigned directly). Remove checks to convert into a container task.</span>
-                    } @else {
-                    <span class="empty-tasks-text">Leaf task (no checks yet). Edit to add checks, or add/drop subtasks
+                    <span class="empty-tasks-text">No checks or subtasks yet. Edit to assign checks, or add/drop subtasks
                       here.</span>
-                    }
                   </div>
                 </div>
               </div>
@@ -439,8 +431,7 @@
                 $last) {
                 <div class="task-card" [class.main-task-row]="sub.isMain"
                   [class.has-open-menu]="openActionMenuKey() === 'subtask-' + sub.id"
-                  [style.opacity]="sub.active ? 1 : 0.55" cdkDrag [cdkDragData]="sub"
-                  [cdkDragDisabled]="isSimplifiedTask(task)">
+                  [style.opacity]="sub.active ? 1 : 0.55" cdkDrag [cdkDragData]="sub">
                   <div class="task-drag-placeholder" *cdkDragPlaceholder></div>
 
                   <div class="item-row task-item-row"
@@ -449,17 +440,10 @@
                     <div class="cell-move">
                       <div class="move-control-box task-move-box" [class.main-task]="sub.isMain">
                         <div class="move-btn-group-h">
-                          @if (isSimplifiedTask(task)) {
-                          <button type="button" class="btn-move sm" [disabled]="isFirstTask"
-                            (click)="moveTaskUp(phase, taskIdx)">▲</button>
-                          <button type="button" class="btn-move sm" [disabled]="isLastTask"
-                            (click)="moveTaskDown(phase, taskIdx)">▼</button>
-                          } @else {
                           <button type="button" class="btn-move xs" [disabled]="isFirstSub"
                             (click)="moveSubtaskUp(task, subIdx)">▲</button>
                           <button type="button" class="btn-move xs" [disabled]="isLastSub"
                             (click)="moveSubtaskDown(task, subIdx)">▼</button>
-                          }
                         </div>
                       </div>
                     </div>
@@ -478,10 +462,6 @@
                                 title="Set as main milestone subtask">★</button>
                               }
 
-                              @if (isSimplifiedTask(task) && task.code) {
-                              <span class="stage-code-badge">{{ task.code }}</span>
-                              }
-
                               <span class="task-title">{{ sub.title }}</span>
 
                               @if (!sub.active) {
@@ -490,10 +470,10 @@
                               }
                             </div>
 
-                            @if (sub.link || (sub.checks && sub.checks.length > 0) || isSimplifiedTask(task)) {
+                            @if (sub.link || (sub.checks && sub.checks.length > 0)) {
                             <div class="card-config-group">
-                              @if (sub.link || (isSimplifiedTask(task) && task.link)) {
-                              <a [href]="sub.link || task.link" target="_blank" rel="noopener noreferrer"
+                              @if (sub.link) {
+                              <a [href]="sub.link" target="_blank" rel="noopener noreferrer"
                                 class="resource-chip xs">
                                 <span class="external-icon">↗</span>
                               </a>
@@ -503,23 +483,6 @@
                               <span class="task-checks-badge" [title]="sub.checks.length + ' checks configured'">
                                 ✓ {{ sub.checks.length }}
                               </span>
-                              }
-
-                              @if (isSimplifiedTask(task)) {
-                              <div class="priority-selector-wrapper" (mousedown)="$event.stopPropagation()"
-                                (pointerdown)="$event.stopPropagation()">
-                                @if (task.priorityTask) {
-                                <span class="priority-dot"
-                                  [style.background-color]="getPriorityColor(task.priorityTask)"></span>
-                                }
-                                <select class="priority-select" [ngModel]="task.priorityTask?.id ?? null"
-                                  (ngModelChange)="onPriorityTaskChange(task, $event)" title="Assign Priority Tag">
-                                  <option [ngValue]="null">No Priority</option>
-                                  @for (p of priorityTasks(); track p.id) {
-                                  <option [ngValue]="p.id">{{ p.name }}</option>
-                                  }
-                                </select>
-                              </div>
                               }
                             </div>
                             }
@@ -557,46 +520,12 @@
                             (click)="closeActionMenu(); deleteSubtask(task.id, sub.id)">
                             <span>Delete Subtask</span>
                           </button>
-                          @if (isSimplifiedTask(task)) {
-                          <div class="action-menu-divider" role="separator"></div>
-                          <button type="button" class="action-menu-item action-menu-item-add" role="menuitem"
-                            (click)="closeActionMenu(); openAddSubtaskDialog(task)">
-                            <span>+ Add Subtask</span>
-                          </button>
-                          <button type="button" class="action-menu-item" role="menuitem"
-                            (click)="closeActionMenu(); openEditTaskDialog(task)">
-                            <span>Edit Parent Task</span>
-                          </button>
-                          <button type="button" class="action-menu-item action-menu-item-danger" role="menuitem"
-                            (click)="closeActionMenu(); deleteTask(task.id)">
-                            <span>Delete Parent Task</span>
-                          </button>
-                          }
                         </div>
                         }
                       </div>
                     </div>
 
                     <div class="cell-pct">
-                      @if (isSimplifiedTask(task)) {
-                      <div class="pct-control-box stage-pct-box" [class.main-task]="sub.isMain">
-                        <span class="pct-value stage-pct">{{ taskWeightPercent(task, phase) }}%</span>
-                        <div class="weight-control" (mousedown)="$event.stopPropagation()"
-                          (pointerdown)="$event.stopPropagation()">
-                          @if (editingWeightTaskId() === task.id) {
-                          <input type="number" class="weight-quick-input" [class.has-error]="!!inlineTaskWeightError()"
-                            min="0.1" step="0.5" [value]="inlineTaskWeightValue()"
-                            (input)="onTaskWeightInput($any($event.target).value)"
-                            (keydown)="onWeightKeydown($event, saveTaskWeight.bind(this, task), cancelEditTaskWeight.bind(this))"
-                            (blur)="saveTaskWeight(task)" />
-                          } @else {
-                          <button type="button" class="weight-chip clickable" (click)="startEditTaskWeight(task)">
-                            {{ task.weight }}
-                          </button>
-                          }
-                        </div>
-                      </div>
-                      } @else {
                       <div class="pct-control-box task-pct-box" [class.main-task]="sub.isMain">
                         <span class="pct-value task-pct">{{ subtaskWeightPercent(sub, task) }}%</span>
                         <div class="weight-control" (mousedown)="$event.stopPropagation()"
@@ -619,7 +548,6 @@
                           }
                         </div>
                       </div>
-                      }
                     </div>
                   </div>
                 </div>
@@ -627,6 +555,7 @@
               </div>
               }
             </div>
+            }
           </div>
           }
         </div>
