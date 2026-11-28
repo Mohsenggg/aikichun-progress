@@ -1193,6 +1193,19 @@ export class RoadmapBuilderComponent implements OnInit {
     }
   }
 
+  /**
+   * Smart Stage Display Optimization:
+   * Returns true when a stage has no meaningful title (empty, null, or whitespace-only)
+   * AND contains exactly one task, and is not currently being inline-edited.
+   */
+  isSimplifiedStage(stage: RoadmapStage): boolean {
+    const hasEmptyTitle = !stage?.name || !stage.name.trim();
+    const hasSingleTask = (stage?.tasks?.length ?? 0) === 1;
+    const isEditingThisStage =
+      this.editingTarget()?.kind === 'stage' && this.editingTarget()?.id === stage?.id;
+    return hasEmptyTitle && hasSingleTask && !isEditingThisStage;
+  }
+
   isLevelMenuOpen(level: Level): boolean {
     const key = this.openActionMenuKey();
     if (!key) return false;

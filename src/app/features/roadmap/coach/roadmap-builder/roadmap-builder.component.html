@@ -382,10 +382,12 @@
 
           @for (stage of level.stages; track stage.id; let stageIdx = $index; let isFirstStage = $first; let isLastStage
           = $last) {
-          <div class="stage-card" [class.has-open-menu]="isStageMenuOpen(stage)" cdkDrag [cdkDragData]="stage">
+          <div class="stage-card" [class.simplified-stage]="isSimplifiedStage(stage)"
+            [class.has-open-menu]="isStageMenuOpen(stage)" cdkDrag [cdkDragData]="stage">
             <!-- Stage Drag Placeholder -->
             <div class="stage-drag-placeholder" *cdkDragPlaceholder></div>
 
+            @if (!isSimplifiedStage(stage)) {
             <!-- Stage Item Row: Movement | Stage Content | Actions | Percentage -->
             <div class="item-row stage-item-row" [class.has-open-menu]="openActionMenuKey() === 'stage-' + stage.id">
               <!-- Movement Column (Outside Stage Card) -->
@@ -575,6 +577,7 @@
                 </div>
               </div>
             </div>
+            }
 
             <!-- Steps (Tasks) inside Stage Card -->
             <div class="stage-tasks">
@@ -595,7 +598,8 @@
                 @for (st of stage.tasks; track st.id; let taskIdx = $index; let isFirstTask = $first; let isLastTask =
                 $last) {
                 <div class="task-card" [class.main-task-row]="st.isMain"
-                  [class.has-open-menu]="openActionMenuKey() === 'task-' + st.id" cdkDrag [cdkDragData]="st">
+                  [class.has-open-menu]="openActionMenuKey() === 'task-' + st.id" cdkDrag [cdkDragData]="st"
+                  [cdkDragDisabled]="isSimplifiedStage(stage)">
                   <!-- Task Drag Placeholder -->
                   <div class="task-drag-placeholder" *cdkDragPlaceholder></div>
 
@@ -603,10 +607,23 @@
                   <div class="item-row task-item-row" [class.has-open-menu]="openActionMenuKey() === 'task-' + st.id">
                     <!-- Movement Column (Outside Task Card) -->
                     @if (showMovementColumn()) {
-                    <div class="cell-move" [attr.aria-label]="'Movement controls for Step ' + (taskIdx + 1)">
+                    <div class="cell-move"
+                      [attr.aria-label]="'Movement controls for Step ' + (isSimplifiedStage(stage) ? (stageIdx + 1) : (taskIdx + 1))">
                       <div class="move-control-box task-move-box" [class.main-task]="st.isMain"
-                        title="Move Step {{ taskIdx + 1 }}">
+                        [title]="'Move Step ' + (isSimplifiedStage(stage) ? (stageIdx + 1) : (taskIdx + 1))">
                         <div class="move-btn-group-h">
+                          @if (isSimplifiedStage(stage)) {
+                          <button type="button" class="btn-move sm" [disabled]="isFirstStage"
+                            (click)="moveStageUp(level, stageIdx)" title="Move Stage {{ stageIdx + 1 }} Up"
+                            [attr.aria-label]="'Move Stage ' + (stageIdx + 1) + ' Up'">
+                            ▲
+                          </button>
+                          <button type="button" class="btn-move sm" [disabled]="isLastStage"
+                            (click)="moveStageDown(level, stageIdx)" title="Move Stage {{ stageIdx + 1 }} Down"
+                            [attr.aria-label]="'Move Stage ' + (stageIdx + 1) + ' Down'">
+                            ▼
+                          </button>
+                          } @else {
                           <button type="button" class="btn-move xs" [disabled]="isFirstTask"
                             (click)="moveTaskUp(stage, taskIdx)" title="Move Step {{ taskIdx + 1 }} Up"
                             [attr.aria-label]="'Move Step ' + (taskIdx + 1) + ' Up'">
@@ -617,6 +634,7 @@
                             [attr.aria-label]="'Move Step ' + (taskIdx + 1) + ' Down'">
                             ▼
                           </button>
+                          }
                         </div>
                       </div>
                     </div>
@@ -641,14 +659,18 @@
                               </button>
                               }
 
+                              @if (isSimplifiedStage(stage) && stage.code) {
+                              <span class="stage-code-badge">{{ stage.code }}</span>
+                              }
+
                               <span class="task-title">{{ st.task.title }}</span>
                             </div>
 
-                            @if (st.task.link || (st.task.checks && st.task.checks.length > 0)) {
+                            @if (st.task.link || (st.task.checks && st.task.checks.length > 0) || isSimplifiedStage(stage)) {
                             <div class="card-config-group">
-                              @if (st.task.link) {
-                              <a [href]="st.task.link" target="_blank" rel="noopener noreferrer"
-                                class="resource-chip xs" title="Open step resource: {{ st.task.link }}">
+                              @if (st.task.link || (isSimplifiedStage(stage) && stage.link)) {
+                              <a [href]="st.task.link || stage.link" target="_blank" rel="noopener noreferrer"
+                                class="resource-chip xs" title="Open step resource: {{ st.task.link || stage.link }}">
                                 <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                                   stroke-width="2.5">
                                   <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
@@ -662,6 +684,23 @@
                               <span class="task-checks-badge" [title]="st.task.checks.length + ' checks configured'">
                                 ✓ {{ st.task.checks.length }}
                               </span>
+                              }
+
+                              @if (isSimplifiedStage(stage)) {
+                              <div class="priority-selector-wrapper" (mousedown)="$event.stopPropagation()"
+                                (pointerdown)="$event.stopPropagation()">
+                                @if (stage.priorityStage) {
+                                <span class="priority-dot"
+                                  [style.background-color]="getPriorityColor(stage.priorityStage)"></span>
+                                }
+                                <select class="priority-select" [ngModel]="stage.priorityStage?.id ?? null"
+                                  (ngModelChange)="onPriorityStageChange(stage, $event)" title="Assign Priority Stage">
+                                  <option [ngValue]="null">No Priority</option>
+                                  @for (p of priorityStages(); track p.id) {
+                                  <option [ngValue]="p.id">{{ p.name }}</option>
+                                  }
+                                </select>
+                              </div>
                               }
                             </div>
                             }
@@ -713,13 +752,75 @@
                             </svg>
                             <span>Delete</span>
                           </button>
+                          @if (isSimplifiedStage(stage)) {
+                          <div class="action-menu-divider" role="separator"></div>
+                          <button type="button" class="action-menu-item action-menu-item-add" role="menuitem"
+                            (click)="closeActionMenu(); openAddTaskDialog(stage.id)">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                              stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                              <path d="M5 12h14"></path>
+                              <path d="M12 5v14"></path>
+                            </svg>
+                            <span>Add Task</span>
+                          </button>
+                          <button type="button" class="action-menu-item" role="menuitem"
+                            (click)="closeActionMenu(); startEditStage(stage)">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                              stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                              <path
+                                d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z">
+                              </path>
+                              <path d="m15 5 4 4"></path>
+                            </svg>
+                            <span>Edit Stage</span>
+                          </button>
+                          <button type="button" class="action-menu-item action-menu-item-danger" role="menuitem"
+                            (click)="closeActionMenu(); deleteStage(stage.id)">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                              stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                              <path d="M3 6h18"></path>
+                              <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path>
+                              <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path>
+                              <line x1="10" x2="10" y1="11" y2="17"></line>
+                              <line x1="14" x2="14" y1="11" y2="17"></line>
+                            </svg>
+                            <span>Delete Stage</span>
+                          </button>
+                          }
                         </div>
                         }
                       </div>
                     </div>
 
                     <!-- Percentage Column (Outside Task Card) -->
-                    <div class="cell-pct" [attr.aria-label]="'Percentage controls for Step ' + (taskIdx + 1)">
+                    <div class="cell-pct"
+                      [attr.aria-label]="'Percentage controls for Step ' + (isSimplifiedStage(stage) ? (stageIdx + 1) : (taskIdx + 1))">
+                      @if (isSimplifiedStage(stage)) {
+                      <div class="pct-control-box stage-pct-box" [class.main-task]="st.isMain"
+                        title="Stage {{ stageIdx + 1 }} Weight &amp; Percentage">
+                        <span class="pct-value stage-pct">{{ stageWeightPercent(stage, level) }}%</span>
+                        <div class="weight-control" (mousedown)="$event.stopPropagation()"
+                          (pointerdown)="$event.stopPropagation()">
+                          @if (editingWeightStageId() === stage.id) {
+                          <input type="number" class="weight-quick-input" [class.has-error]="!!inlineStageWeightError()"
+                            min="0.1" step="0.5" [value]="inlineStageWeightValue()"
+                            (input)="onStageWeightInput($any($event.target).value)"
+                            (keydown)="onWeightKeydown($event, saveStageWeight.bind(this, stage), cancelEditStageWeight.bind(this))"
+                            (blur)="saveStageWeight(stage)"
+                            [attr.aria-label]="'Edit Stage ' + (stageIdx + 1) + ' weight'" />
+                          @if (inlineStageWeightError()) {
+                          <span class="inline-error weight-error">{{ inlineStageWeightError() }}</span>
+                          }
+                          } @else {
+                          <button type="button" class="weight-chip clickable" (click)="startEditStageWeight(stage)"
+                            title="Stage Weight: {{ stage.weight }}. Click to edit weight"
+                            [attr.aria-label]="'Stage Weight ' + stage.weight + ', click to edit'">
+                            {{ stage.weight }}
+                          </button>
+                          }
+                        </div>
+                      </div>
+                      } @else {
                       <div class="pct-control-box task-pct-box" [class.main-task]="st.isMain"
                         title="Step {{ taskIdx + 1 }} Weight &amp; Percentage">
                         <span class="pct-value task-pct">{{ taskWeightPercent(st, stage) }}%</span>
@@ -744,6 +845,7 @@
                           }
                         </div>
                       </div>
+                      }
                     </div>
                   </div>
                 </div>

@@ -1259,6 +1259,30 @@
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
 }
 
+/* Simplified Stage (unnamed stage with a single task): display task card directly in stage's area */
+.stage-card.simplified-stage {
+  padding: 0;
+  gap: 0;
+}
+
+.stage-card.simplified-stage::before {
+  display: none;
+}
+
+.stage-card.simplified-stage .task-item-row>.cell-content {
+  padding: 0 2rem;
+}
+
+.stage-card.simplified-stage .task-drag-placeholder {
+  margin: 0.2rem calc(var(--card-right) + 2rem) 0.2rem calc(var(--card-left) + 2rem);
+}
+
+.stage-card.simplified-stage .task-row {
+  padding: 0.65rem 1rem;
+  border-radius: 0.55rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+}
+
 .stage-item-row>.cell-content,
 .stage-helper-row>.cell-content {
   padding: 0 3.15rem;
@@ -2351,62 +2375,65 @@
     margin: 0.2rem 1.75rem;
   }
 
-  .item-row {
+  .item-row,
+  .builder-container.movement-collapsed .item-row {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.45rem;
+    padding: 0 1rem;
+  }
 
-    .item-row,
-    .builder-container.movement-collapsed .item-row {
-      display: flex;
-      flex-direction: column;
-      align-items: stretch;
-      gap: 0.45rem;
-      padding: 0 1rem;
-    }
+  .stages-helper-row,
+  .stage-card.simplified-stage .task-item-row {
+    padding: 0 1.25rem;
+  }
 
-    .stages-helper-row {
-      padding: 0 1.25rem;
-    }
+  .stage-item-row,
+  .stage-helper-row,
+  .task-item-row {
+    padding: 0 1.75rem;
+  }
 
-    .stage-item-row,
-    .stage-helper-row,
-    .task-item-row {
-      padding: 0 1.75rem;
-    }
+  .stage-card.simplified-stage .task-drag-placeholder {
+    margin: 0.2rem 1.25rem;
+  }
 
-    .level-item-row>.cell-content,
-    .stages-helper-row>.cell-content,
-    .stage-item-row>.cell-content,
-    .stage-helper-row>.cell-content,
-    .task-item-row>.cell-content {
-      padding: 0;
-    }
+  .level-item-row>.cell-content,
+  .stages-helper-row>.cell-content,
+  .stage-item-row>.cell-content,
+  .stage-helper-row>.cell-content,
+  .task-item-row>.cell-content,
+  .stage-card.simplified-stage .task-item-row>.cell-content {
+    padding: 0;
+  }
 
-    .cell-move,
-    .cell-actions,
-    .cell-pct {
-      width: 100%;
-      justify-content: flex-start;
-    }
+  .cell-move,
+  .cell-actions,
+  .cell-pct {
+    width: 100%;
+    justify-content: flex-start;
+  }
 
-    .action-control-box,
-    .pct-control-box {
-      width: auto;
-      flex-direction: row;
-      justify-content: flex-start;
-      gap: 0.4rem;
-    }
+  .action-control-box,
+  .pct-control-box {
+    width: auto;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 0.4rem;
+  }
 
-    .action-dropdown-menu {
-      right: auto;
-      left: 0;
-    }
+  .action-dropdown-menu {
+    right: auto;
+    left: 0;
+  }
 
-    .level-row,
-    .stage-row,
-    .task-row {
-      display: flex;
-      flex-direction: column;
-      align-items: stretch;
-      gap: 0.65rem;
-    }
+  .level-row,
+  .stage-row,
+  .task-row {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.65rem;
   }
 }
