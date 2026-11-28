@@ -1,7 +1,7 @@
 import {
     Component, EventEmitter, Input, Output, inject, signal,
     OnInit, OnChanges, computed, ElementRef, OnDestroy, AfterViewInit,
-    ViewChild
+    ViewChild, afterNextRender, Injector
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
@@ -19,9 +19,11 @@ export class ProfileComponent implements OnInit, OnChanges, AfterViewInit, OnDes
     @Input() isOpen = false;
     @Output() close = new EventEmitter<void>();
     @ViewChild('dialogEl') dialogEl!: ElementRef<HTMLDialogElement>;
+    @ViewChild('passwordDialogEl') passwordDialogEl!: ElementRef<HTMLDialogElement>;
 
     private auth = inject(AuthService);
     private fb = inject(FormBuilder);
+    private injector = inject(Injector);
     private apiUrl = environment.backendApiUrl;
 
     backendUser = this.auth.backendUser;
@@ -30,11 +32,10 @@ export class ProfileComponent implements OnInit, OnChanges, AfterViewInit, OnDes
     isEditing = signal(false);
     isSaving = signal(false);
     saveMessage = signal('');
-    showPasswordSection = signal(false);
+    passwordError = signal('');
     photoError = signal(false);
 
-    private previousFocus: HTMLElement | null = null;
-    private keydownHandler = (e: KeyboardEvent) => this.onKeydown(e);
+    private previousPageOverflow = '';
 
     profileForm = this.fb.group({
         fullName: ['', [Validators.required]],
@@ -44,8 +45,8 @@ export class ProfileComponent implements OnInit, OnChanges, AfterViewInit, OnDes
     });
 
     passwordForm = this.fb.group({
-        currentPassword: ['', [Validators.required]],
-        newPassword: ['', [Validators.required, Validators.minLength(8)]]
+        currentPassword: ['', [Validators.required, Validators.pattern(/\S/)]],
+        newPassword: ['', [Validators.required, Validators.minLength(8), Validators.pattern(/^(?=.*[A-Z])(?=.*\d).+$/)]]
     });
 
     userName = computed(() =>
@@ -130,52 +131,52 @@ export class ProfileComponent implements OnInit, OnChanges, AfterViewInit, OnDes
     }
 
     ngAfterViewInit() {
-        if (this.dialogEl?.nativeElement) {
-            this.dialogEl.nativeElement.addEventListener('cancel', (e) => {
-                e.preventDefault();
-                this.onClose();
-            });
-        }
+        this.syncDialog();
     }
 
     ngOnDestroy() {
-        document.removeEventListener('keydown', this.keydownHandler);
-        document.body.style.overflow = '';
+        this.closeDialog();
     }
 
     ngOnChanges() {
+        this.syncDialog();
         if (this.isOpen) {
-            this.openModal();
+            this.photoError.set(false);
+            this.loadProfile();
         } else {
-            this.closeModal();
+            this.isEditing.set(false);
+            this.saveMessage.set('');
         }
     }
 
-    private openModal() {
-        this.previousFocus = document.activeElement as HTMLElement;
-        document.body.style.overflow = 'hidden';
-        document.addEventListener('keydown', this.keydownHandler);
-        this.photoError.set(false);
-        this.loadProfile();
+    private syncDialog() {
+        const dialog = this.dialogEl?.nativeElement;
+        if (!dialog) return;
+
+        if (this.isOpen && !dialog.open) {
+            this.previousPageOverflow = document.documentElement.style.overflow;
+            document.documentElement.style.overflow = 'hidden';
+            dialog.showModal();
+            dialog.querySelector('.profile-sheet')?.scrollTo(0, 0);
+        } else if (!this.isOpen) {
+            this.closeDialog();
+        }
     }
 
-    private closeModal() {
-        document.body.style.overflow = '';
-        document.removeEventListener('keydown', this.keydownHandler);
-        if (this.previousFocus) {
-            this.previousFocus.focus();
-            this.previousFocus = null;
+    private closeDialog() {
+        this.passwordDialogEl?.nativeElement.close();
+        const dialog = this.dialogEl?.nativeElement;
+        if (dialog?.open) {
+            dialog.close();
+            document.documentElement.style.overflow = this.previousPageOverflow;
         }
-        this.isEditing.set(false);
-        this.showPasswordSection.set(false);
-        this.saveMessage.set('');
     }
 
-    private onKeydown(e: KeyboardEvent) {
-        if (e.key === 'Escape' && this.isOpen) {
-            e.preventDefault();
-            this.onClose();
-        }
+    private focusAfterRender(selector: string) {
+        afterNextRender(() => {
+            const dialog = this.dialogEl.nativeElement;
+            if (dialog.open) dialog.querySelector<HTMLElement>(selector)?.focus();
+        }, { injector: this.injector });
     }
 
     async loadProfile() {
@@ -200,13 +201,14 @@ export class ProfileComponent implements OnInit, OnChanges, AfterViewInit, OnDes
             medicalNotes: profile?.medicalNotes || ''
         });
         this.isEditing.set(true);
-        this.showPasswordSection.set(false);
+        this.focusAfterRender('[formControlName="fullName"]');
         this.saveMessage.set('');
     }
 
     cancelEditing() {
         this.isEditing.set(false);
         this.profileForm.reset();
+        this.focusAfterRender('.profile-actions .profile-primary');
         this.saveMessage.set('');
     }
 
@@ -229,6 +231,7 @@ export class ProfileComponent implements OnInit, OnChanges, AfterViewInit, OnDes
             await this.loadProfile();
             this.saveMessage.set('Profile updated successfully');
             this.isEditing.set(false);
+            this.focusAfterRender('.profile-actions .profile-primary');
         } catch (err: any) {
             this.saveMessage.set(err.error?.message || 'Failed to update profile');
         } finally {
@@ -260,7 +263,7 @@ export class ProfileComponent implements OnInit, OnChanges, AfterViewInit, OnDes
         if (this.passwordForm.invalid || this.isSaving()) return;
 
         this.isSaving.set(true);
-        this.saveMessage.set('');
+        this.passwordError.set('');
 
         try {
             await this.auth.changePassword(
@@ -269,20 +272,25 @@ export class ProfileComponent implements OnInit, OnChanges, AfterViewInit, OnDes
             );
             this.saveMessage.set('Password changed successfully');
             this.passwordForm.reset();
-            this.showPasswordSection.set(false);
+            this.passwordDialogEl.nativeElement.close();
         } catch (err: any) {
-            this.saveMessage.set(err.error?.message || 'Failed to change password');
+            this.passwordError.set(err.error?.message || 'Failed to change password');
         } finally {
             this.isSaving.set(false);
         }
     }
 
-    togglePasswordSection() {
-        this.showPasswordSection.set(!this.showPasswordSection());
-        if (this.showPasswordSection()) {
-            this.isEditing.set(false);
-            this.saveMessage.set('');
-        }
+    openPasswordDialog() {
+        this.passwordForm.reset();
+        this.passwordError.set('');
+        this.saveMessage.set('');
+        this.passwordDialogEl.nativeElement.showModal();
+    }
+
+    closePasswordDialog() {
+        if (this.isSaving()) return;
+        this.passwordDialogEl.nativeElement.close();
+        this.passwordForm.reset();
     }
 
     onClose() {
