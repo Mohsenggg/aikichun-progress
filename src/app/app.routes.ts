@@ -39,6 +39,14 @@ export const routes: Routes = [
         canActivate: [roleGuard],
         data: { expectedRoles: ['admin'] },
         loadComponent: () =>
+          import('./features/roadmap/coach/roadmap-levels/roadmap-levels.component')
+            .then(m => m.RoadmapLevelsComponent)
+      },
+      {
+        path: 'coach/roadmap/level/:levelId',
+        canActivate: [roleGuard],
+        data: { expectedRoles: ['admin'] },
+        loadComponent: () =>
           import('./features/roadmap/coach/roadmap-builder/roadmap-builder.component')
             .then(m => m.RoadmapBuilderComponent)
       },
@@ -56,12 +64,6 @@ export const routes: Routes = [
             loadComponent: () =>
               import('./features/roadmap/trainee/pages/phase-detail/phase-detail.component')
                 .then(m => m.PhaseDetailComponent)
-          },
-          // Backward-compatible redirect preserving IDs from V6 rename (levels -> phases)
-          {
-            path: 'level/:levelId',
-            redirectTo: 'phase/:levelId',
-            pathMatch: 'full'
           }
         ]
       },

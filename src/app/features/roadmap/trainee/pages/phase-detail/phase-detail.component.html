@@ -39,7 +39,7 @@
           <line x1="19" y1="12" x2="5" y2="12"></line>
           <polyline points="12 19 5 12 12 5"></polyline>
         </svg>
-        <span>Back to Phases</span>
+        <span>Back to Roadmap</span>
       </button>
     </div>
 
@@ -62,7 +62,7 @@
             </div>
             <h3 class="not-found-title">Phase Locked</h3>
             <p class="not-found-subtitle">Complete all previous phases to 100% before accessing Phase {{ phase.position }} ({{ phase.name }}).</p>
-            <button type="button" class="not-found-back-btn" (click)="goBack()">Return to Phases</button>
+            <button type="button" class="not-found-back-btn" (click)="goBack()">Return to Roadmap</button>
           </div>
         } @else {
           <!-- Phase Hero Header -->
@@ -125,7 +125,12 @@
               </div>
 
               <div class="level-title-group">
-                <span class="level-badge">Phase {{ phase.position }}</span>
+                <span class="level-badge">
+                  @if (currentLevel(); as lvl) {
+                    Level {{ lvl.position }} • {{ lvl.name }} •
+                  }
+                  Phase {{ phase.position }}
+                </span>
                 <h1 class="level-hero-title" dir="auto">{{ phase.name }}</h1>
                 @if (phase.description) {
                   <p class="level-hero-desc" dir="auto">{{ phase.description }}</p>

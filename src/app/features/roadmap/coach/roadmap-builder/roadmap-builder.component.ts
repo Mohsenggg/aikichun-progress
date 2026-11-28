@@ -1,6 +1,7 @@
 import { Component, OnInit, HostListener, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
 import {
   CdkDrag,
   CdkDragDrop,
@@ -11,6 +12,7 @@ import {
 import { RoadmapService } from '../../services/roadmap.service';
 import { CheckDefinitionService } from '../../services/check-definition.service';
 import {
+  Level,
   Phase,
   Task,
   Subtask,
@@ -30,15 +32,29 @@ import { TaskFormDialogComponent } from './task-form-dialog/task-form-dialog.com
   styleUrl: './roadmap-builder.component.css'
 })
 export class RoadmapBuilderComponent implements OnInit {
+  private route = inject(ActivatedRoute);
+  private router = inject(Router);
   roadmapService = inject(RoadmapService);
   checkDefService = inject(CheckDefinitionService);
 
   // Signals
   roadmap = this.roadmapService.roadmap;
+  activeLevel = this.roadmapService.activeLevel;
   priorityTasks = this.roadmapService.priorityTasks;
   isLoading = this.roadmapService.isLoading;
   errorMessage = this.roadmapService.error;
   checkDefinitions = this.checkDefService.checkDefinitions;
+
+  otherLevels = computed<Level[]>(() => {
+    const active = this.activeLevel();
+    const rm = this.roadmap();
+    if (!active || !rm) return [];
+    return rm.levels.filter(l => l.id !== active.id);
+  });
+
+  // Move Phase Modal State
+  movingPhase = signal<Phase | null>(null);
+  movePhaseTargetLevelId = signal<number | null>(null);
 
   // Dialog & Panels
   dialogMode = signal<DialogMode>(null);
@@ -108,13 +124,13 @@ export class RoadmapBuilderComponent implements OnInit {
 
   // Drag Drop Connected List IDs (strictly isolated between Tasks and Subtasks)
   allPhaseDropListIds = computed(() => {
-    const current = this.roadmap();
+    const current = this.activeLevel();
     if (!current || !current.phases) return [];
     return current.phases.map(p => 'phase-tasks-' + p.id);
   });
 
   allTaskDropListIds = computed(() => {
-    const current = this.roadmap();
+    const current = this.activeLevel();
     if (!current || !current.phases) return [];
     return current.phases
       .flatMap(p => p.tasks || [])
@@ -129,7 +145,7 @@ export class RoadmapBuilderComponent implements OnInit {
 
   // Computed Weight Percentages
   phaseWeightPercent(phase: Phase): string {
-    const phases = this.roadmap()?.phases || [];
+    const phases = this.activeLevel()?.phases || [];
     const getWeight = (p: Phase) => p.weight ?? 10;
     const total = phases.reduce((s, p) => s + getWeight(p), 0);
     if (!total) return '0';
@@ -155,9 +171,21 @@ export class RoadmapBuilderComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.roadmapService.loadRoadmap();
+    this.route.paramMap.subscribe(params => {
+      const levelId = Number(params.get('levelId'));
+      if (levelId) {
+        this.roadmapService.loadLevel(levelId);
+      }
+    });
+    if (!this.roadmap()) {
+      this.roadmapService.loadRoadmap();
+    }
     this.roadmapService.loadPriorityTasks();
     this.checkDefService.loadAll();
+  }
+
+  goBackToLevels(): void {
+    this.router.navigate(['/coach/roadmap']);
   }
 
   dismissError(): void {
@@ -183,6 +211,8 @@ export class RoadmapBuilderComponent implements OnInit {
   }
 
   confirmAddPhase(): void {
+    const level = this.activeLevel();
+    if (!level) return;
     const name = this.newPhaseName().trim();
     if (!name) {
       this.newPhaseError.set('Phase name is required');
@@ -195,6 +225,7 @@ export class RoadmapBuilderComponent implements OnInit {
     }
 
     this.roadmapService.createPhase({
+      levelId: level.id,
       name,
       link: this.newPhaseLink().trim() || null,
       weight
@@ -231,12 +262,42 @@ export class RoadmapBuilderComponent implements OnInit {
     }
 
     this.roadmapService.updatePhase(phase.id, {
+      levelId: phase.levelId,
       name: val,
       description: phase.description ?? null,
       link: this.inlineEditLink().trim() || '',
       weight
     }).subscribe({
       next: () => this.cancelEdit(),
+      error: () => {}
+    });
+  }
+
+  openMovePhaseModal(phase: Phase): void {
+    const options = this.otherLevels();
+    if (!options.length) return;
+    this.movingPhase.set(phase);
+    this.movePhaseTargetLevelId.set(options[0].id);
+  }
+
+  closeMovePhaseModal(): void {
+    this.movingPhase.set(null);
+    this.movePhaseTargetLevelId.set(null);
+  }
+
+  confirmMovePhase(): void {
+    const phase = this.movingPhase();
+    const targetLevelId = this.movePhaseTargetLevelId();
+    if (!phase || !targetLevelId) return;
+
+    this.roadmapService.updatePhase(phase.id, {
+      levelId: Number(targetLevelId),
+      name: phase.name,
+      description: phase.description ?? null,
+      link: phase.link ?? null,
+      weight: phase.weight
+    }).subscribe({
+      next: () => this.closeMovePhaseModal(),
       error: () => {}
     });
   }
@@ -253,13 +314,13 @@ export class RoadmapBuilderComponent implements OnInit {
   }
 
   movePhaseDown(index: number): void {
-    const current = this.roadmap();
+    const current = this.activeLevel();
     if (!current || index >= current.phases.length - 1) return;
     this.reorderPhasesByIndex(index, index + 1);
   }
 
   private reorderPhasesByIndex(fromIndex: number, toIndex: number): void {
-    const current = this.roadmap();
+    const current = this.activeLevel();
     if (!current) return;
 
     const previousPhases = [...current.phases];
@@ -268,10 +329,10 @@ export class RoadmapBuilderComponent implements OnInit {
     newPhases.splice(toIndex, 0, moved);
 
     const reordered = newPhases.map((p, idx) => ({ ...p, position: idx + 1 }));
-    this.roadmapService.roadmap.set({ ...current, phases: reordered });
+    this.roadmapService.activeLevel.set({ ...current, phases: reordered });
 
-    this.roadmapService.reorderPhases(reordered.map(p => ({ id: p.id, position: p.position }))).subscribe({
-      error: () => this.roadmapService.roadmap.set({ ...current, phases: previousPhases })
+    this.roadmapService.reorderPhases(current.id, reordered.map(p => ({ id: p.id, position: p.position }))).subscribe({
+      error: () => this.roadmapService.activeLevel.set({ ...current, phases: previousPhases })
     });
   }
 
@@ -426,7 +487,7 @@ export class RoadmapBuilderComponent implements OnInit {
   }
 
   private reorderTasksByIndex(phase: Phase, fromIndex: number, toIndex: number): void {
-    const current = this.roadmap();
+    const current = this.activeLevel();
     if (!current) return;
 
     const previousTasks = [...phase.tasks];
@@ -435,14 +496,14 @@ export class RoadmapBuilderComponent implements OnInit {
     newTasks.splice(toIndex, 0, moved);
 
     const reordered = newTasks.map((t, idx) => ({ ...t, position: idx + 1 }));
-    this.roadmapService.roadmap.set({
+    this.roadmapService.activeLevel.set({
       ...current,
       phases: current.phases.map(p => p.id === phase.id ? { ...p, tasks: reordered } : p)
     });
 
     this.roadmapService.reorderTasks(reordered.map(t => ({ id: t.id, position: t.position }))).subscribe({
       error: () => {
-        this.roadmapService.roadmap.set({
+        this.roadmapService.activeLevel.set({
           ...current,
           phases: current.phases.map(p => p.id === phase.id ? { ...p, tasks: previousTasks } : p)
         });
@@ -451,7 +512,7 @@ export class RoadmapBuilderComponent implements OnInit {
   }
 
   onTaskDrop(event: CdkDragDrop<Task[]>, targetPhase: Phase): void {
-    const current = this.roadmap();
+    const current = this.activeLevel();
     if (!current) return;
 
     if (event.previousContainer === event.container) {
@@ -460,13 +521,13 @@ export class RoadmapBuilderComponent implements OnInit {
       moveItemInArray(updatedTasks, event.previousIndex, event.currentIndex);
       const reordered = updatedTasks.map((t, idx) => ({ ...t, position: idx + 1 }));
 
-      this.roadmapService.roadmap.set({
+      this.roadmapService.activeLevel.set({
         ...current,
         phases: current.phases.map(p => p.id === targetPhase.id ? { ...p, tasks: reordered } : p)
       });
 
       this.roadmapService.reorderTasks(reordered.map(t => ({ id: t.id, position: t.position }))).subscribe({
-        error: () => this.roadmapService.loadRoadmap()
+        error: () => this.roadmapService.loadLevel(current.id)
       });
     } else {
       const sourcePhaseId = Number(event.previousContainer.id.replace('phase-tasks-', ''));
@@ -482,7 +543,7 @@ export class RoadmapBuilderComponent implements OnInit {
       const reorderedSource = sourceTasks.map((t, idx) => ({ ...t, position: idx + 1 }));
       const reorderedTarget = targetTasks.map((t, idx) => ({ ...t, phaseId: targetPhase.id, position: idx + 1 }));
 
-      this.roadmapService.roadmap.set({
+      this.roadmapService.activeLevel.set({
         ...current,
         phases: current.phases.map(p => {
           if (p.id === sourcePhase.id) return { ...p, tasks: reorderedSource };
@@ -510,7 +571,7 @@ export class RoadmapBuilderComponent implements OnInit {
             this.roadmapService.reorderTasks(reorderedSource.map(t => ({ id: t.id, position: t.position }))).subscribe();
           }
         },
-        error: () => this.roadmapService.loadRoadmap()
+        error: () => this.roadmapService.loadLevel(current.id)
       });
     }
   }
@@ -565,7 +626,7 @@ export class RoadmapBuilderComponent implements OnInit {
   }
 
   private reorderSubtasksByIndex(task: Task, fromIndex: number, toIndex: number): void {
-    const current = this.roadmap();
+    const current = this.activeLevel();
     if (!current) return;
 
     const previousSubs = [...task.subtasks];
@@ -574,7 +635,7 @@ export class RoadmapBuilderComponent implements OnInit {
     newSubs.splice(toIndex, 0, moved);
 
     const reordered = newSubs.map((s, idx) => ({ ...s, position: idx + 1 }));
-    this.roadmapService.roadmap.set({
+    this.roadmapService.activeLevel.set({
       ...current,
       phases: current.phases.map(p => ({
         ...p,
@@ -584,7 +645,7 @@ export class RoadmapBuilderComponent implements OnInit {
 
     this.roadmapService.reorderSubtasks(task.id, reordered.map(s => ({ subtaskId: s.id, position: s.position }))).subscribe({
       error: () => {
-        this.roadmapService.roadmap.set({
+        this.roadmapService.activeLevel.set({
           ...current,
           phases: current.phases.map(p => ({
             ...p,
@@ -641,7 +702,7 @@ export class RoadmapBuilderComponent implements OnInit {
   }
 
   onSubtaskDrop(event: CdkDragDrop<Subtask[]>, targetTask: Task): void {
-    const current = this.roadmap();
+    const current = this.activeLevel();
     if (!current) return;
 
     if (event.previousContainer === event.container) {
@@ -651,7 +712,7 @@ export class RoadmapBuilderComponent implements OnInit {
       moveItemInArray(updatedSubs, event.previousIndex, event.currentIndex);
       const reordered = updatedSubs.map((s, idx) => ({ ...s, position: idx + 1 }));
 
-      this.roadmapService.roadmap.set({
+      this.roadmapService.activeLevel.set({
         ...current,
         phases: current.phases.map(p => ({
           ...p,
@@ -663,7 +724,7 @@ export class RoadmapBuilderComponent implements OnInit {
         targetTask.id,
         reordered.map(s => ({ subtaskId: s.id, position: s.position }))
       ).subscribe({
-        error: () => this.roadmapService.loadRoadmap()
+        error: () => this.roadmapService.loadLevel(current.id)
       });
     } else {
       const sourceTaskId = Number(event.previousContainer.id.replace('task-subtasks-', ''));
@@ -684,7 +745,7 @@ export class RoadmapBuilderComponent implements OnInit {
 
       // If target was empty, let moveSubtask hydrate the converted target (Main Subtask #1 + moved Subtask #2)
       if (!targetWasEmpty) {
-        this.roadmapService.roadmap.set({
+        this.roadmapService.activeLevel.set({
           ...current,
           phases: current.phases.map(p => ({
             ...p,
@@ -715,7 +776,7 @@ export class RoadmapBuilderComponent implements OnInit {
             ).subscribe();
           }
         },
-        error: () => this.roadmapService.loadRoadmap()
+        error: () => this.roadmapService.loadLevel(current.id)
       });
     }
   }

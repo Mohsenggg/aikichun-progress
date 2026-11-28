@@ -52,13 +52,31 @@ export interface Task {
 
 export interface Phase {
   id: number;
-  roadmapId: number;
+  levelId: number;
   name: string;
   description?: string | null;
   link?: string | null;
   weight: number;
   position: number;
   tasks: Task[];
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface Level {
+  id: number;
+  roadmapId: number;
+  roadmapName?: string | null;
+  name: string;
+  description?: string | null;
+  link?: string | null;
+  weight: number;
+  position: number;
+  phasesCount?: number;
+  tasksCount?: number;
+  phases: Phase[];
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface Roadmap {
@@ -67,7 +85,9 @@ export interface Roadmap {
   description?: string | null;
   isActive: boolean;
   accessMode?: AccessMode;
-  phases: Phase[];
+  levels: Level[];
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 // Request DTOs
@@ -78,7 +98,21 @@ export interface RoadmapRequest {
   accessMode?: AccessMode;
 }
 
+export interface LevelRequest {
+  name: string;
+  description?: string | null;
+  link?: string | null;
+  weight?: number;
+  position?: number;
+}
+
+export interface LevelReorderItem {
+  id: number;
+  position: number;
+}
+
 export interface PhaseRequest {
+  levelId: number;
   name: string;
   description?: string | null;
   link?: string | null;
@@ -159,6 +193,7 @@ export interface TraineeCheckProgressRequest {
 // UI-Only State Types
 export type EditTarget =
   | { kind: 'roadmap'; id: number; initialName: string; initialDescription: string }
+  | { kind: 'level'; id: number; initialValue: string; initialDescription?: string | null; initialLink?: string | null; initialWeight?: number }
   | { kind: 'phase'; id: number; initialValue: string; initialLink?: string | null; initialWeight?: number }
   | { kind: 'priorityTask'; id: number; initialName: string; initialColor: string; initialDescription?: string | null }
   | null;

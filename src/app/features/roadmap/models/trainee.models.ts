@@ -75,7 +75,7 @@ export interface TraineeTask {
 
 export interface TraineePhase {
   id: number;
-  roadmapId: number;
+  levelId: number;
   name: string;
   description?: string | null;
   link?: string | null;
@@ -85,6 +85,22 @@ export interface TraineePhase {
   tasksCount: number;
   isLocked: boolean;
   tasks: TraineeTask[];
+}
+
+export interface TraineeLevel {
+  id: number;
+  roadmapId: number;
+  name: string;
+  description?: string | null;
+  link?: string | null;
+  weight: number;
+  position: number;
+  progressPercentage: number;
+  percentageOfRoadmap: number;
+  phasesCount: number;
+  tasksCount: number;
+  isLocked: boolean;
+  phases: TraineePhase[];
 }
 
 export interface TraineeRoadmapProgressSummary {
@@ -104,7 +120,9 @@ export interface TraineeRoadmapHierarchy {
   description?: string | null;
   isActive: boolean;
   accessMode: AccessMode;
-  phases: TraineePhase[];
+  levels: TraineeLevel[];
+  activeLevelId?: number | null;
+  activePhaseId?: number | null;
   progressSummary: TraineeRoadmapProgressSummary;
 }
 

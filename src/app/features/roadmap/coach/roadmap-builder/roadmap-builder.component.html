@@ -2,9 +2,16 @@
   <!-- Top Navigation / Header -->
   <header class="builder-header">
     <div class="header-brand">
-      <h1 class="page-title">{{ roadmap()?.name || 'Roadmap Builder' }}</h1>
-      <p class="page-subtitle">{{ roadmap()?.description || 'Configure Aikichun progression: phases, tasks, subtasks,
-        and checks' }}</p>
+      <button type="button" class="btn btn-ghost btn-sm" (click)="goBackToLevels()" style="margin-bottom: 0.5rem;">
+        ← Back to Levels
+      </button>
+      <h1 class="page-title">{{ activeLevel()?.name || 'Level Builder' }}</h1>
+      <p class="page-subtitle">
+        @if (activeLevel()?.roadmapName) {
+          {{ activeLevel()?.roadmapName }} •
+        }
+        {{ activeLevel()?.description || 'Configure phases, tasks, subtasks, and checks for this level' }}
+      </p>
     </div>
 
     <div class="header-actions">
@@ -58,15 +65,15 @@
   }
 
   <!-- Loading State -->
-  @if (isLoading() && !roadmap()) {
+  @if (isLoading() && !activeLevel()) {
   <div class="loading-container">
     <div class="spinner-lg"></div>
-    <p>Loading roadmap hierarchy...</p>
+    <p>Loading level hierarchy...</p>
   </div>
   }
 
   <!-- Main Workspace -->
-  @if (roadmap()) {
+  @if (activeLevel()) {
   <main class="builder-container" [class.movement-collapsed]="!showMovementColumn()">
 
     <!-- Inline Add Phase Form -->
@@ -110,11 +117,11 @@
     }
 
     <!-- Empty Phases State -->
-    @if (!roadmap()?.phases?.length && !isAddingPhase()) {
+    @if (!activeLevel()?.phases?.length && !isAddingPhase()) {
     <div class="empty-state-card">
       <div class="empty-icon">⛩️</div>
       <h3>No phases created yet</h3>
-      <p>Start organizing your Aikichun roadmap by creating your first progression phase.</p>
+      <p>Start organizing this level by creating your first progression phase.</p>
       <button type="button" class="btn btn-primary" (click)="openAddPhase()">+ Add First Phase</button>
     </div>
     }
@@ -148,7 +155,7 @@
 
     <!-- Phases List -->
     <div class="levels-list">
-      @for (phase of roadmap()?.phases; track phase.id; let phaseIdx = $index; let isFirstPhase = $first; let
+      @for (phase of activeLevel()?.phases; track phase.id; let phaseIdx = $index; let isFirstPhase = $first; let
       isLastPhase = $last) {
       <section class="level-card" [class.has-open-menu]="isPhaseMenuOpen(phase)">
         <!-- Phase Row -->
@@ -232,6 +239,12 @@
                   (click)="closeActionMenu(); startEditPhase(phase)">
                   <span>Edit Phase</span>
                 </button>
+                @if (otherLevels().length > 0) {
+                <button type="button" class="action-menu-item" role="menuitem"
+                  (click)="closeActionMenu(); openMovePhaseModal(phase)">
+                  <span>Move to Another Level</span>
+                </button>
+                }
                 <button type="button" class="action-menu-item action-menu-item-danger" role="menuitem"
                   (click)="closeActionMenu(); deletePhase(phase.id)">
                   <span>Delete Phase</span>
@@ -767,6 +780,38 @@
         <div class="modal-action-group">
           <button type="button" class="btn btn-ghost btn-sm" (click)="closeResourceModal()">Cancel</button>
           <button type="button" class="btn btn-primary btn-sm" (click)="saveResourceModal()">Save Link</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  }
+
+  <!-- Move Phase to Another Level Modal -->
+  @if (movingPhase(); as phaseToMove) {
+  <div class="resource-modal-backdrop" (click)="closeMovePhaseModal()">
+    <div class="resource-modal-card" (click)="$event.stopPropagation()">
+      <div class="resource-modal-header">
+        <div class="resource-modal-title-group">
+          <div>
+            <h4 class="resource-modal-title">Move Phase to Another Level</h4>
+            <p class="resource-modal-subtitle">Select destination level for "{{ phaseToMove.name }}"</p>
+          </div>
+        </div>
+        <button type="button" class="btn-icon sm" (click)="closeMovePhaseModal()" aria-label="Close modal">✕</button>
+      </div>
+      <div class="resource-modal-body">
+        <label class="resource-form-label">Destination Level</label>
+        <select class="form-input" [ngModel]="movePhaseTargetLevelId()" (ngModelChange)="movePhaseTargetLevelId.set($event)">
+          @for (lvl of otherLevels(); track lvl.id) {
+          <option [ngValue]="lvl.id">{{ lvl.name }}</option>
+          }
+        </select>
+      </div>
+      <div class="resource-modal-footer">
+        <div></div>
+        <div class="modal-action-group">
+          <button type="button" class="btn btn-ghost btn-sm" (click)="closeMovePhaseModal()">Cancel</button>
+          <button type="button" class="btn btn-primary btn-sm" (click)="confirmMovePhase()">Move Phase</button>
         </div>
       </div>
     </div>

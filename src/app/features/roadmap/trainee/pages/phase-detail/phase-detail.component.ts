@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { TraineeRoadmapService } from '../../../services/trainee-roadmap.service';
 import { AuthService } from '../../../../../core/auth/auth.service';
-import { TraineePhase } from '../../../models/trainee.models';
+import { TraineeLevel, TraineePhase } from '../../../models/trainee.models';
 import { ProgressRingComponent } from '../../components/progress-ring/progress-ring.component';
 import { TaskCardComponent } from '../../components/task-card/task-card.component';
 import { TaskDetailSheetComponent } from '../../components/task-detail-sheet/task-detail-sheet.component';
@@ -36,11 +36,18 @@ export class PhaseDetailComponent implements OnInit {
   isLoading = this.traineeRoadmapService.isLoading;
   errorMessage = this.traineeRoadmapService.error;
 
+  currentLevel = computed<TraineeLevel | null>(() => {
+    const rm = this.roadmap();
+    const id = this.phaseId();
+    if (!rm || !id) return null;
+    return rm.levels.find(l => l.phases.some(p => p.id === id)) || null;
+  });
+
   currentPhase = computed<TraineePhase | null>(() => {
     const rm = this.roadmap();
     const id = this.phaseId();
     if (!rm || !id) return null;
-    return rm.phases.find(p => p.id === id) || null;
+    return rm.levels.flatMap(l => l.phases).find(p => p.id === id) || null;
   });
 
   ngOnInit(): void {

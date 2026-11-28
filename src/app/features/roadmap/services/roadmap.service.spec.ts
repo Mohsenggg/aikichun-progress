@@ -2,9 +2,9 @@ import { TestBed } from '@angular/core/testing';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { RoadmapService } from './roadmap.service';
-import { Roadmap } from '../models/roadmap.models';
+import { Level, Roadmap } from '../models/roadmap.models';
 
-describe('RoadmapService (0-subtask Task to Container conversion)', () => {
+describe('RoadmapService (Step 2 Levels + 0-subtask Task to Container conversion)', () => {
   let service: RoadmapService;
   let httpMock: HttpTestingController;
 
@@ -24,15 +24,18 @@ describe('RoadmapService (0-subtask Task to Container conversion)', () => {
     httpMock.verify();
   });
 
-  it('hydrates converted Task with preserved Main Subtask #1 and newly added Subtask #2 when adding first Subtask', () => {
-    const initial: Roadmap = {
+  it('hydrates converted Task with preserved Main Subtask #1 and newly added Subtask #2 inside activeLevel', () => {
+    const level: Level = {
       id: 1,
-      name: 'Curriculum',
-      isActive: true,
+      roadmapId: 1,
+      roadmapName: 'Curriculum',
+      name: 'Level 1',
+      weight: 100,
+      position: 1,
       phases: [
         {
           id: 10,
-          roadmapId: 1,
+          levelId: 1,
           name: 'Phase 1',
           weight: 10,
           position: 1,
@@ -56,7 +59,7 @@ describe('RoadmapService (0-subtask Task to Container conversion)', () => {
       ]
     };
 
-    service.roadmap.set(initial);
+    service.activeLevel.set(level);
 
     let receivedId: number | undefined;
     service.createSubtask(100, { title: 'Back Roll', weight: 5, isMain: false }).subscribe(sub => {
@@ -115,7 +118,7 @@ describe('RoadmapService (0-subtask Task to Container conversion)', () => {
     });
 
     expect(receivedId).toBe(202);
-    const updatedTask = service.roadmap()!.phases[0].tasks[0];
+    const updatedTask = service.activeLevel()!.phases[0].tasks[0];
     expect(updatedTask.hasSubtasks).toBeTrue();
     expect(updatedTask.checks.length).toBe(0);
     expect(updatedTask.subtasks.length).toBe(2);
@@ -131,44 +134,53 @@ describe('RoadmapService (0-subtask Task to Container conversion)', () => {
       id: 1,
       name: 'Curriculum',
       isActive: true,
-      phases: [
+      levels: [
         {
-          id: 10,
+          id: 1,
           roadmapId: 1,
-          name: 'Phase 1',
-          weight: 10,
+          name: 'Level 1',
+          weight: 100,
           position: 1,
-          tasks: [
+          phases: [
             {
-              id: 100,
-              phaseId: 10,
-              name: 'Ukemi',
+              id: 10,
+              levelId: 1,
+              name: 'Phase 1',
               weight: 10,
               position: 1,
-              active: true,
-              hasSubtasks: true,
-              priorityTask: null,
-              checks: [],
-              subtasks: [
+              tasks: [
                 {
-                  id: 201,
-                  taskId: 100,
-                  title: 'Ukemi',
+                  id: 100,
+                  phaseId: 10,
+                  name: 'Ukemi',
                   weight: 10,
                   position: 1,
-                  isMain: true,
                   active: true,
-                  checks: []
-                },
-                {
-                  id: 202,
-                  taskId: 100,
-                  title: 'Back Roll',
-                  weight: 5,
-                  position: 2,
-                  isMain: false,
-                  active: true,
-                  checks: []
+                  hasSubtasks: true,
+                  priorityTask: null,
+                  checks: [],
+                  subtasks: [
+                    {
+                      id: 201,
+                      taskId: 100,
+                      title: 'Ukemi',
+                      weight: 10,
+                      position: 1,
+                      isMain: true,
+                      active: true,
+                      checks: []
+                    },
+                    {
+                      id: 202,
+                      taskId: 100,
+                      title: 'Back Roll',
+                      weight: 5,
+                      position: 2,
+                      isMain: false,
+                      active: true,
+                      checks: []
+                    }
+                  ]
                 }
               ]
             }
@@ -193,9 +205,51 @@ describe('RoadmapService (0-subtask Task to Container conversion)', () => {
       checks: []
     });
 
-    const updatedTask = service.roadmap()!.phases[0].tasks[0];
+    const updatedTask = service.roadmap()!.levels[0].phases[0].tasks[0];
     expect(updatedTask.subtasks.length).toBe(3);
     expect(updatedTask.subtasks[0].isMain).toBeTrue();
     expect(updatedTask.subtasks[2].title).toBe('Breakfall');
+  });
+
+  it('loads a single Level via loadLevel, creates Level, and deletes Level', () => {
+    service.roadmap.set({
+      id: 1,
+      name: 'Curriculum',
+      isActive: true,
+      levels: []
+    });
+
+    service.createLevel({ name: 'Level 1', weight: 40 }).subscribe();
+    const createReq = httpMock.expectOne(r => r.url.endsWith('/coach/levels') && r.method === 'POST');
+    createReq.flush({
+      id: 1,
+      roadmapId: 1,
+      name: 'Level 1',
+      weight: 40,
+      position: 1,
+      phasesCount: 0,
+      tasksCount: 0,
+      phases: []
+    });
+    expect(service.roadmap()!.levels.length).toBe(1);
+
+    service.loadLevel(1);
+    const loadReq = httpMock.expectOne(r => r.url.endsWith('/coach/levels/1?includeInactive=true') && r.method === 'GET');
+    loadReq.flush({
+      id: 1,
+      roadmapId: 1,
+      roadmapName: 'Curriculum',
+      name: 'Level 1',
+      weight: 40,
+      position: 1,
+      phases: []
+    });
+    expect(service.activeLevel()!.id).toBe(1);
+
+    service.deleteLevel(1).subscribe();
+    const delReq = httpMock.expectOne(r => r.url.endsWith('/coach/levels/1') && r.method === 'DELETE');
+    delReq.flush(null);
+    expect(service.roadmap()!.levels.length).toBe(0);
+    expect(service.activeLevel()).toBeNull();
   });
 });

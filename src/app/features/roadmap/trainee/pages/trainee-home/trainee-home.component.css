@@ -336,11 +336,160 @@
   color: #52565A;
 }
 
-/* ── Levels Grid & Cards ── */
+/* ── Levels Accordion & Phase Cards ── */
 .levels-section {
   display: flex;
   flex-direction: column;
   gap: 1rem;
+}
+
+.levels-accordion-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.level-accordion-card {
+  background: #1A2921;
+  border: 1px solid #2A3D32;
+  border-radius: 12px;
+  overflow: hidden;
+  transition: border-color 0.2s ease;
+}
+
+.level-accordion-card.is-active-level {
+  border-color: rgba(214, 204, 143, 0.45);
+}
+
+.level-accordion-card.is-locked {
+  opacity: 0.78;
+}
+
+.level-accordion-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.15rem 1.35rem;
+  cursor: pointer;
+  background: #1D2E25;
+  transition: background 0.18s ease;
+}
+
+.level-accordion-header:hover {
+  background: #22352B;
+}
+
+.level-header-left {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.level-header-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.level-header-badges {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.active-level-pill {
+  font-size: 0.66rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #84B067;
+  background: rgba(132, 176, 103, 0.15);
+  border: 1px solid rgba(132, 176, 103, 0.35);
+  padding: 0.14rem 0.5rem;
+  border-radius: 9999px;
+}
+
+.level-locked-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: #A7B2AA;
+  background: #14201A;
+  border: 1px solid #32473A;
+  padding: 0.14rem 0.5rem;
+  border-radius: 9999px;
+}
+
+.level-accordion-title {
+  margin: 0;
+  font-size: 1.18rem;
+  font-weight: 700;
+  color: #F4F7F4;
+}
+
+.level-accordion-meta {
+  font-size: 0.8rem;
+  color: #A7B2AA;
+}
+
+.level-header-right {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-shrink: 0;
+}
+
+.level-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  background: #17251D;
+  border: 1px solid #2E4236;
+  color: #D6CC8F;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.level-icon-btn:hover {
+  border-color: #D6CC8F;
+  background: #24372C;
+}
+
+.accordion-chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #D6CC8F;
+  transition: transform 0.2s ease;
+}
+
+.accordion-chevron.rotated {
+  transform: rotate(180deg);
+}
+
+.level-accordion-body {
+  padding: 1.25rem;
+  border-top: 1px solid #283A2F;
+  background: #15221B;
+}
+
+.empty-level-phases {
+  padding: 1.5rem;
+  text-align: center;
+  color: #8C9094;
+  font-size: 0.88rem;
+  border: 1px dashed #2E4236;
+  border-radius: 8px;
 }
 
 .levels-grid {

@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { TraineeRoadmapService } from '../../../services/trainee-roadmap.service';
 import { AuthService } from '../../../../../core/auth/auth.service';
-import { TraineePhase } from '../../../models/trainee.models';
+import { TraineeLevel, TraineePhase } from '../../../models/trainee.models';
 import { ProgressRingComponent } from '../../components/progress-ring/progress-ring.component';
 
 @Component({
@@ -20,6 +20,8 @@ export class TraineeHomeComponent implements OnInit {
   traineeRoadmapService = inject(TraineeRoadmapService);
 
   traineeId = signal<string>('');
+  expandedLevelIds = signal<Set<number>>(new Set());
+  activeLevelInfoModal = signal<TraineeLevel | null>(null);
   activePhaseInfoModal = signal<TraineePhase | null>(null);
 
   readonly isSubscriptionInactive = computed(() => this.authService.accountStatus() === 'INACTIVE');
@@ -44,7 +46,34 @@ export class TraineeHomeComponent implements OnInit {
   }
 
   loadRoadmap(): void {
-    this.traineeRoadmapService.getTraineeRoadmap(this.traineeId()).subscribe();
+    this.traineeRoadmapService.getTraineeRoadmap(this.traineeId()).subscribe({
+      next: (rm) => {
+        const initialExpanded = new Set<number>();
+        if (rm.activeLevelId) {
+          initialExpanded.add(rm.activeLevelId);
+        } else if (rm.levels.length > 0) {
+          initialExpanded.add(rm.levels[0].id);
+        }
+        this.expandedLevelIds.set(initialExpanded);
+      },
+      error: () => {}
+    });
+  }
+
+  isLevelExpanded(levelId: number): boolean {
+    return this.expandedLevelIds().has(levelId);
+  }
+
+  toggleLevel(levelId: number): void {
+    this.expandedLevelIds.update(current => {
+      const next = new Set(current);
+      if (next.has(levelId)) {
+        next.delete(levelId);
+      } else {
+        next.add(levelId);
+      }
+      return next;
+    });
   }
 
   openPhase(phase: TraineePhase): void {
@@ -52,6 +81,15 @@ export class TraineeHomeComponent implements OnInit {
     this.router.navigate(['/trainee/phase', phase.id], {
       queryParams: { traineeId: this.traineeId() }
     });
+  }
+
+  openLevelInfo(level: TraineeLevel, event: MouseEvent): void {
+    event.stopPropagation();
+    this.activeLevelInfoModal.set(level);
+  }
+
+  closeLevelInfo(): void {
+    this.activeLevelInfoModal.set(null);
   }
 
   openPhaseInfo(phase: TraineePhase, event: MouseEvent): void {

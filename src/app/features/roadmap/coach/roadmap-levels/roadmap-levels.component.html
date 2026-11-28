@@ -1,0 +1,327 @@
+<div class="levels-page">
+  <div class="levels-workspace">
+    <!-- Error Notification Banner -->
+    @if (errorMessage()) {
+      <div class="error-banner" role="alert">
+        <div class="error-content">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="8" x2="12" y2="12"></line>
+            <line x1="12" y1="16" x2="12.01" y2="16"></line>
+          </svg>
+          <span>{{ errorMessage() }}</span>
+        </div>
+        <button type="button" class="banner-close" (click)="dismissError()" aria-label="Dismiss error">✕</button>
+      </div>
+    }
+
+    <!-- Roadmap Header Card -->
+    <header class="roadmap-header-card">
+      @if (isEditingRoadmap()) {
+        <div class="roadmap-edit-form">
+          <div class="form-grid">
+            <div class="form-field">
+              <label class="field-label">Curriculum Name</label>
+              <input
+                type="text"
+                class="form-input"
+                [value]="editRoadmapName()"
+                (input)="editRoadmapName.set($any($event.target).value)"
+                placeholder="Roadmap Name"
+              />
+            </div>
+            <div class="form-field">
+              <label class="field-label">Progression Access Mode</label>
+              <select
+                class="form-input"
+                [ngModel]="editRoadmapAccessMode()"
+                (ngModelChange)="editRoadmapAccessMode.set($event)"
+              >
+                <option value="OPEN">OPEN — All phases accessible</option>
+                <option value="PROGRESSIVE">PROGRESSIVE — Sequential phase lock</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-field">
+            <label class="field-label">Description</label>
+            <textarea
+              class="form-textarea"
+              rows="2"
+              [value]="editRoadmapDescription()"
+              (input)="editRoadmapDescription.set($any($event.target).value)"
+              placeholder="Curriculum overview..."
+            ></textarea>
+          </div>
+          @if (roadmapEditError()) {
+            <span class="field-error">{{ roadmapEditError() }}</span>
+          }
+          <div class="form-actions">
+            <button type="button" class="btn btn-ghost btn-sm" (click)="cancelEditRoadmap()">Cancel</button>
+            <button type="button" class="btn btn-primary btn-sm" (click)="saveRoadmap()" [disabled]="isSavingRoadmap()">
+              {{ isSavingRoadmap() ? 'Saving...' : 'Save Curriculum' }}
+            </button>
+          </div>
+        </div>
+      } @else {
+        <div class="header-top">
+          <div class="header-info">
+            <span class="eyebrow">Coach Curriculum Architect • Level Overview</span>
+            <h1 class="page-title" dir="auto">{{ roadmap()?.name || 'Curriculum Roadmap' }}</h1>
+            @if (roadmap()?.description) {
+              <p class="page-subtitle" dir="auto">{{ roadmap()?.description }}</p>
+            } @else {
+              <p class="page-subtitle">Organize top-level curriculum levels, weights, and progression mode. Select a level to build its phases, tasks, and subtasks.</p>
+            }
+          </div>
+
+          <div class="header-actions">
+            @if (roadmap()) {
+              <button
+                type="button"
+                class="mode-pill"
+                [class.mode-progressive]="roadmap()?.accessMode === 'PROGRESSIVE'"
+                (click)="toggleAccessModeQuick()"
+                title="Click to toggle Access Mode between OPEN and PROGRESSIVE"
+              >
+                <span class="mode-dot"></span>
+                <span>{{ roadmap()?.accessMode || 'OPEN' }}</span>
+              </button>
+              <button type="button" class="btn btn-secondary" (click)="startEditRoadmap()">
+                Edit Roadmap
+              </button>
+            }
+            <button type="button" class="btn btn-primary" (click)="openAddLevel()">
+              + Add Level
+            </button>
+          </div>
+        </div>
+      }
+    </header>
+
+    <!-- Loading State -->
+    @if (isLoading() && !roadmap()) {
+      <div class="loading-box">
+        <div class="spinner"></div>
+        <p>Loading curriculum levels...</p>
+      </div>
+    }
+
+    <!-- Inline Add Level Form -->
+    @if (isAddingLevel()) {
+      <div class="inline-form-card">
+        <h3 class="inline-form-title">Create New Level</h3>
+        <div class="form-grid">
+          <div class="form-field">
+            <label class="field-label">Level Name *</label>
+            <input
+              type="text"
+              class="form-input"
+              placeholder="e.g., Level 1 — Foundation"
+              [value]="newLevelName()"
+              (input)="newLevelName.set($any($event.target).value)"
+              autofocus
+            />
+          </div>
+          <div class="form-field">
+            <label class="field-label">Weight *</label>
+            <input
+              type="number"
+              class="form-input"
+              min="0.01"
+              step="1"
+              [value]="newLevelWeight()"
+              (input)="newLevelWeight.set(+$any($event.target).value)"
+            />
+          </div>
+        </div>
+        <div class="form-grid">
+          <div class="form-field">
+            <label class="field-label">Description (optional)</label>
+            <input
+              type="text"
+              class="form-input"
+              placeholder="Objectives for this level..."
+              [value]="newLevelDescription()"
+              (input)="newLevelDescription.set($any($event.target).value)"
+            />
+          </div>
+          <div class="form-field">
+            <label class="field-label">Resource Link (optional)</label>
+            <input
+              type="url"
+              class="form-input"
+              placeholder="https://example.com/level-guide"
+              [value]="newLevelLink()"
+              (input)="newLevelLink.set($any($event.target).value)"
+            />
+          </div>
+        </div>
+        @if (newLevelError()) {
+          <span class="field-error">{{ newLevelError() }}</span>
+        }
+        <div class="form-actions">
+          <button type="button" class="btn btn-ghost btn-sm" (click)="cancelAddLevel()">Cancel</button>
+          <button type="button" class="btn btn-primary btn-sm" (click)="confirmAddLevel()" [disabled]="isSavingNewLevel()">
+            {{ isSavingNewLevel() ? 'Creating...' : 'Create Level' }}
+          </button>
+        </div>
+      </div>
+    }
+
+    <!-- Levels List -->
+    @if (roadmap()) {
+      @if (!roadmap()!.levels.length && !isAddingLevel()) {
+        <div class="empty-state-card">
+          <h3>No levels created yet</h3>
+          <p>Start structuring your curriculum by adding the first Level.</p>
+          <button type="button" class="btn btn-primary" (click)="openAddLevel()">+ Add First Level</button>
+        </div>
+      } @else {
+        <div class="levels-list" cdkDropList (cdkDropListDropped)="onLevelDrop($event)">
+          @for (level of roadmap()!.levels; track level.id; let lvlIdx = $index; let isFirst = $first; let isLast = $last) {
+            <article class="level-card" cdkDrag [cdkDragData]="level">
+              <div class="level-drag-placeholder" *cdkDragPlaceholder></div>
+
+              @if (editingTarget()?.kind === 'level' && editingTarget()?.id === level.id) {
+                <div class="inline-form-card nested-edit">
+                  <div class="form-grid">
+                    <div class="form-field">
+                      <label class="field-label">Level Name *</label>
+                      <input
+                        type="text"
+                        class="form-input"
+                        [value]="inlineEditName()"
+                        (input)="inlineEditName.set($any($event.target).value)"
+                        autofocus
+                      />
+                    </div>
+                    <div class="form-field">
+                      <label class="field-label">Weight *</label>
+                      <input
+                        type="number"
+                        class="form-input"
+                        min="0.01"
+                        step="1"
+                        [value]="inlineEditWeight()"
+                        (input)="inlineEditWeight.set(+$any($event.target).value)"
+                      />
+                    </div>
+                  </div>
+                  <div class="form-grid">
+                    <div class="form-field">
+                      <label class="field-label">Description</label>
+                      <input
+                        type="text"
+                        class="form-input"
+                        [value]="inlineEditDescription()"
+                        (input)="inlineEditDescription.set($any($event.target).value)"
+                      />
+                    </div>
+                    <div class="form-field">
+                      <label class="field-label">Resource Link</label>
+                      <input
+                        type="url"
+                        class="form-input"
+                        [value]="inlineEditLink()"
+                        (input)="inlineEditLink.set($any($event.target).value)"
+                      />
+                    </div>
+                  </div>
+                  @if (inlineEditError()) {
+                    <span class="field-error">{{ inlineEditError() }}</span>
+                  }
+                  <div class="form-actions">
+                    <button type="button" class="btn btn-ghost btn-sm" (click)="cancelEditLevel()">Cancel</button>
+                    <button type="button" class="btn btn-primary btn-sm" (click)="saveEditLevel(level)">Save Level</button>
+                  </div>
+                </div>
+              } @else {
+                <div class="level-card-row" (click)="openLevelBuilder(level)">
+                  <!-- Reorder Column -->
+                  <div class="level-move-col" (click)="$event.stopPropagation()">
+                    <span class="drag-handle" cdkDragHandle title="Drag to reorder">⋮⋮</span>
+                    <div class="move-arrows">
+                      <button type="button" class="btn-move" [disabled]="isFirst" (click)="moveLevelUp(lvlIdx, $event)" title="Move Up">▲</button>
+                      <button type="button" class="btn-move" [disabled]="isLast" (click)="moveLevelDown(lvlIdx, $event)" title="Move Down">▼</button>
+                    </div>
+                  </div>
+
+                  <!-- Info Column -->
+                  <div class="level-info-col">
+                    <div class="level-title-row">
+                      <span class="position-badge">Level {{ lvlIdx + 1 }}</span>
+                      <h2 class="level-name" dir="auto">{{ level.name }}</h2>
+                      @if (level.link) {
+                        <a
+                          [href]="level.link"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          class="resource-chip"
+                          (click)="$event.stopPropagation()"
+                          title="Open level resource"
+                        >
+                          ↗
+                        </a>
+                      }
+                    </div>
+                    @if (level.description) {
+                      <p class="level-desc" dir="auto">{{ level.description }}</p>
+                    }
+                    <div class="level-stats-row">
+                      <span class="stat-badge">{{ level.phasesCount ?? level.phases.length }} Phases</span>
+                      <span class="stat-badge">{{ level.tasksCount ?? 0 }} Tasks</span>
+                    </div>
+                  </div>
+
+                  <!-- Weight & Actions Column -->
+                  <div class="level-actions-col" (click)="$event.stopPropagation()">
+                    <div class="weight-box">
+                      <span class="pct-label">{{ levelWeightPercent(level) }}%</span>
+                      @if (editingWeightLevelId() === level.id) {
+                        <input
+                          type="number"
+                          class="weight-quick-input"
+                          min="0.01"
+                          step="1"
+                          [value]="inlineWeightValue()"
+                          (input)="inlineWeightValue.set($any($event.target).value)"
+                          (keydown)="onWeightKeydown($event, level)"
+                          (blur)="saveLevelWeight(level)"
+                          autofocus
+                        />
+                        @if (inlineWeightError()) {
+                          <span class="field-error">{{ inlineWeightError() }}</span>
+                        }
+                      } @else {
+                        <button
+                          type="button"
+                          class="weight-chip"
+                          (click)="startEditWeight(level, $event)"
+                          title="Level Weight: {{ level.weight }}. Click to edit"
+                        >
+                          w: {{ level.weight }}
+                        </button>
+                      }
+                    </div>
+
+                    <div class="action-buttons">
+                      <button type="button" class="btn btn-secondary btn-sm" (click)="startEditLevel(level, $event)">
+                        Edit
+                      </button>
+                      <button type="button" class="btn btn-danger-ghost btn-sm" (click)="deleteLevel(level, $event)">
+                        Delete
+                      </button>
+                      <button type="button" class="btn btn-primary btn-sm" (click)="openLevelBuilder(level)">
+                        Manage Phases →
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              }
+            </article>
+          }
+        </div>
+      }
+    }
+  </div>
+</div>

@@ -108,7 +108,7 @@
       </div>
     </header>
 
-    <!-- Phases Section -->
+    <!-- Levels Accordion Section -->
     <main class="levels-section">
       @if (isLoading() && !roadmap()) {
         <div class="skeleton-grid">
@@ -116,67 +116,173 @@
           <div class="skeleton-level-card"></div>
           <div class="skeleton-level-card"></div>
         </div>
-      } @else if (roadmap()?.phases && roadmap()!.phases.length > 0) {
-        <div class="levels-grid">
-          @for (phase of roadmap()!.phases; track phase.id) {
-            <div
-              class="level-card"
-              [class.level-locked]="phase.isLocked"
-              [class.level-completed]="phase.progressPercentage >= 100"
-              (click)="openPhase(phase)"
-              [attr.tabindex]="phase.isLocked ? -1 : 0"
-              [attr.role]="phase.isLocked ? 'region' : 'button'"
-              [attr.aria-disabled]="phase.isLocked"
+      } @else if (roadmap()?.levels && roadmap()!.levels.length > 0) {
+        <div class="levels-accordion-list">
+          @for (level of roadmap()!.levels; track level.id) {
+            <section
+              class="level-accordion-card"
+              [class.is-expanded]="isLevelExpanded(level.id)"
+              [class.is-locked]="level.isLocked"
+              [class.is-active-level]="roadmap()?.activeLevelId === level.id"
             >
-              <div class="level-card-main">
-                <div class="level-card-left-cluster">
-                  <div class="level-progress-ring-box">
-                    <app-progress-ring
-                      [percentage]="phase.progressPercentage"
-                      [size]="54"
-                      [strokeWidth]="4.5"
-                      [color]="phase.progressPercentage >= 100 ? '#84B067' : '#D6CC8F'"
-                      trackColor="rgba(214, 204, 143, 0.14)"
-                      [textSize]="'11px'"
-                    ></app-progress-ring>
-                  </div>
-                  <div class="level-meta-stack">
-                    <span class="level-card-steps-count">
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="m9 11 3 3L22 4"></path>
-                        <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
-                      </svg>
-                      <span>{{ phase.tasksCount }} {{ phase.tasksCount === 1 ? 'Task' : 'Tasks' }}</span>
+              <!-- Collapsible Level Header -->
+              <div
+                class="level-accordion-header"
+                role="button"
+                tabindex="0"
+                [attr.aria-expanded]="isLevelExpanded(level.id)"
+                (click)="toggleLevel(level.id)"
+                (keydown.enter)="toggleLevel(level.id)"
+                (keydown.space)="$event.preventDefault(); toggleLevel(level.id)"
+              >
+                <div class="level-header-left">
+                  <app-progress-ring
+                    [percentage]="level.progressPercentage"
+                    [size]="52"
+                    [strokeWidth]="4.5"
+                    [color]="level.progressPercentage >= 100 ? '#84B067' : '#D6CC8F'"
+                    trackColor="rgba(214, 204, 143, 0.14)"
+                    [textSize]="'11px'"
+                  ></app-progress-ring>
+
+                  <div class="level-header-text">
+                    <div class="level-header-badges">
+                      <span class="level-number-badge">Level {{ level.position }}</span>
+                      @if (roadmap()?.activeLevelId === level.id) {
+                        <span class="active-level-pill">Active</span>
+                      }
+                      @if (level.isLocked) {
+                        <span class="level-locked-pill">
+                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                          </svg>
+                          <span>Locked</span>
+                        </span>
+                      }
+                    </div>
+                    <h2 class="level-accordion-title" dir="auto">{{ level.name }}</h2>
+                    <span class="level-accordion-meta">
+                      {{ level.phasesCount }} {{ level.phasesCount === 1 ? 'Phase' : 'Phases' }} • {{ level.tasksCount }} {{ level.tasksCount === 1 ? 'Task' : 'Tasks' }}
                     </span>
                   </div>
                 </div>
 
-                <div class="level-card-body">
-                  <span class="level-number-badge">Phase {{ phase.position }}</span>
-                  <h3 class="level-card-title" dir="auto">{{ phase.name }}</h3>
+                <div class="level-header-right">
+                  @if (level.description) {
+                    <button
+                      type="button"
+                      class="level-icon-btn"
+                      (click)="openLevelInfo(level, $event)"
+                      title="Level details"
+                      aria-label="Level details"
+                    >
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="12" y1="16" x2="12" y2="12"></line>
+                        <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                      </svg>
+                    </button>
+                  }
+                  @if (level.link) {
+                    <a
+                      [href]="level.link"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="level-icon-btn"
+                      (click)="$event.stopPropagation()"
+                      title="Open level resource"
+                      aria-label="Open level resource"
+                    >
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                        <polyline points="15 3 21 3 21 9"></polyline>
+                        <line x1="10" y1="14" x2="21" y2="3"></line>
+                      </svg>
+                    </a>
+                  }
+                  <span class="accordion-chevron" [class.rotated]="isLevelExpanded(level.id)">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <polyline points="6 9 12 15 18 9"></polyline>
+                    </svg>
+                  </span>
                 </div>
               </div>
 
-              <div class="level-card-footer">
-                @if (phase.isLocked) {
-                  <div class="level-lock-badge">
-                    <svg class="lock-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-                      <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-                    </svg>
-                    <span class="lock-text">Complete previous phase to unlock</span>
-                  </div>
-                } @else {
-                  <span class="level-enter-cta">
-                    <span>Enter Phase</span>
-                    <svg class="cta-arrow-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <line x1="5" y1="12" x2="19" y2="12"></line>
-                      <polyline points="12 5 19 12 12 19"></polyline>
-                    </svg>
-                  </span>
-                }
-              </div>
-            </div>
+              <!-- Expanded Level Phases Grid -->
+              @if (isLevelExpanded(level.id)) {
+                <div class="level-accordion-body">
+                  @if (level.phases.length > 0) {
+                    <div class="levels-grid">
+                      @for (phase of level.phases; track phase.id) {
+                        <div
+                          class="level-card"
+                          [class.level-locked]="phase.isLocked"
+                          [class.level-completed]="phase.progressPercentage >= 100"
+                          (click)="openPhase(phase)"
+                          [attr.tabindex]="phase.isLocked ? -1 : 0"
+                          [attr.role]="phase.isLocked ? 'region' : 'button'"
+                          [attr.aria-disabled]="phase.isLocked"
+                        >
+                          <div class="level-card-main">
+                            <div class="level-card-left-cluster">
+                              <div class="level-progress-ring-box">
+                                <app-progress-ring
+                                  [percentage]="phase.progressPercentage"
+                                  [size]="54"
+                                  [strokeWidth]="4.5"
+                                  [color]="phase.progressPercentage >= 100 ? '#84B067' : '#D6CC8F'"
+                                  trackColor="rgba(214, 204, 143, 0.14)"
+                                  [textSize]="'11px'"
+                                ></app-progress-ring>
+                              </div>
+                              <div class="level-meta-stack">
+                                <span class="level-card-steps-count">
+                                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="m9 11 3 3L22 4"></path>
+                                    <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+                                  </svg>
+                                  <span>{{ phase.tasksCount }} {{ phase.tasksCount === 1 ? 'Task' : 'Tasks' }}</span>
+                                </span>
+                              </div>
+                            </div>
+
+                            <div class="level-card-body">
+                              <span class="level-number-badge">Phase {{ phase.position }}</span>
+                              <h3 class="level-card-title" dir="auto">{{ phase.name }}</h3>
+                            </div>
+                          </div>
+
+                          <div class="level-card-footer">
+                            @if (phase.isLocked) {
+                              <div class="level-lock-badge">
+                                <svg class="lock-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                                  <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                                </svg>
+                                <span class="lock-text">Complete previous phase to unlock</span>
+                              </div>
+                            } @else {
+                              <span class="level-enter-cta">
+                                <span>Enter Phase</span>
+                                <svg class="cta-arrow-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                  <line x1="5" y1="12" x2="19" y2="12"></line>
+                                  <polyline points="12 5 19 12 12 19"></polyline>
+                                </svg>
+                              </span>
+                            }
+                          </div>
+                        </div>
+                      }
+                    </div>
+                  } @else {
+                    <div class="empty-level-phases">
+                      No phases assigned to this level yet.
+                    </div>
+                  }
+                </div>
+              }
+            </section>
           }
         </div>
       } @else {
@@ -188,10 +294,34 @@
             </svg>
           </div>
           <h3 class="empty-roadmap-title">No curriculum published yet</h3>
-          <p class="empty-roadmap-subtitle">Your coach has not assigned any progression phases to this roadmap yet.</p>
+          <p class="empty-roadmap-subtitle">Your coach has not assigned any progression levels or phases to this roadmap yet.</p>
         </div>
       }
     </main>
+
+    <!-- Level Info Modal -->
+    @if (activeLevelInfoModal(); as modalLevel) {
+      <div class="modal-backdrop" (click)="closeLevelInfo()">
+        <div class="modal-dialog" (click)="$event.stopPropagation()">
+          <div class="modal-header">
+            <div class="modal-title-group">
+              <span class="modal-level-badge">Level {{ modalLevel.position }}</span>
+              <h3 class="modal-title" dir="auto">{{ modalLevel.name }}</h3>
+            </div>
+            <button type="button" class="modal-close-btn" (click)="closeLevelInfo()" aria-label="Close modal">✕</button>
+          </div>
+          <div class="modal-body">
+            <h4 class="modal-section-title">Level Overview</h4>
+            <p class="modal-desc-text" dir="auto">{{ modalLevel.description }}</p>
+            @if (modalLevel.link) {
+              <a [href]="modalLevel.link" target="_blank" rel="noopener noreferrer" class="modal-link-btn">
+                <span>Open Level Study Guide</span>
+              </a>
+            }
+          </div>
+        </div>
+      </div>
+    }
 
     <!-- Phase Description Info Modal -->
     @if (activePhaseInfoModal(); as modalPhase) {
