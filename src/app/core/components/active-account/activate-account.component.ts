@@ -10,5 +10,6 @@ import { OtpVerificationComponent } from '../otp-verification/otp-verification.c
 })
 export class ActivateAccountComponent {
   @Input() email = '';
+  @Input() verificationId = '';
   @Output() verified = new EventEmitter<void>();
 }

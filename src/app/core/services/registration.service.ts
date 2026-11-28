@@ -24,7 +24,7 @@ export class RegistrationService {
     fd.append('hasChronicConditionOrInjury', String(payload.hasChronicConditionOrInjury));
 
     if (payload.hasChronicConditionOrInjury && payload.medicalNotes) {
-      fd.append('MedicalNotes', payload.medicalNotes);
+      fd.append('medicalNotes', payload.medicalNotes);
     }
 
     fd.append('subscriptionStartMonth', payload.subscriptionStartMonth);
@@ -38,5 +38,11 @@ export class RegistrationService {
     }
 
     return this.http.post(this.apiUrl, fd);
+  }
+
+  checkEmailAvailability(email: string): Observable<{ available: boolean }> {
+    return this.http.get<{ available: boolean }>(`${environment.apiUrl}/auth/email-availability`, {
+      params: { email: email.trim() }
+    });
   }
 }

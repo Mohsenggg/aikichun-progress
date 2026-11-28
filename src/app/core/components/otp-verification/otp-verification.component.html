@@ -36,12 +36,7 @@
         </div>
 
         @if (errorMessage()) {
-          <div class="alert alert-error text-sm py-3 animate-in" role="alert">
-            <svg xmlns="http://www.w3.org/2000/svg" class="stroke-current shrink-0 h-5 w-5" fill="none"
-                 viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                    d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"/>
-            </svg>
+          <div class="flex items-center gap-2 text-error text-sm animate-in" role="alert">
             <span class="flex-1">{{ errorMessage() }}</span>
             <button type="button" (click)="errorMessage.set('')" class="btn btn-ghost btn-xs btn-circle" aria-label="Dismiss error">
               <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -106,12 +101,7 @@
 
       <!-- Error -->
       @if (errorMessage()) {
-        <div class="alert alert-error text-sm py-3 shake" role="alert">
-          <svg xmlns="http://www.w3.org/2000/svg" class="stroke-current shrink-0 h-5 w-5" fill="none"
-               viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                  d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"/>
-          </svg>
+        <div class="flex items-center gap-2 text-error text-sm shake" role="alert">
           <span class="flex-1">{{ errorMessage() }}</span>
           <button type="button" (click)="errorMessage.set('')" class="btn btn-ghost btn-xs btn-circle" aria-label="Dismiss error">
             <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -195,12 +185,12 @@
         <button
           type="button"
           (click)="onResendOtp()"
-          [disabled]="countdown() > 0 || isLoading() || isSuccess()"
+          [disabled]="resendCountdown() > 0 || isLoading() || isSuccess()"
           class="btn btn-ghost btn-sm"
-          [ngClass]="countdown() === 0 ? 'text-primary font-medium' : 'text-base-content/40'"
+          [ngClass]="resendCountdown() === 0 ? 'text-primary font-medium' : 'text-base-content/40'"
         >
-        @if (countdown() > 0) {
-          <span>Resend code in {{ countdown() }}s</span>
+        @if (resendCountdown() > 0) {
+          <span>Resend code in {{ resendCountdown() }}s</span>
         } @else {
           <span class="flex items-center gap-1">
             <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">

@@ -1,11 +1,16 @@
 <div class="activate-overlay">
   <div class="activate-card bg-base-200 rounded-box shadow-xl">
     <div class="flex justify-center mb-2">
-      <img src="/src/assets/aikichun-logo.png" alt="Aikichun" class="w-20 h-auto" />
+      <img src="/assets/aikichun-logo.png" alt="Aikichun" class="w-20 h-auto" />
     </div>
+
+    <p class="text-center text-sm text-base-content/70 px-4">
+      Your email has not been verified yet. Please enter the verification code sent to your email.
+    </p>
 
     <app-otp-verification
       [email]="email"
+      [verificationId]="verificationId"
       (verified)="verified.emit()" />
   </div>
 </div>

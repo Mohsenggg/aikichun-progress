@@ -3,7 +3,6 @@ import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
-import { OtpAuthService } from '../../core/auth/otp-auth.service';
 
 @Component({
   selector: 'app-reset-password',
@@ -15,7 +14,6 @@ import { OtpAuthService } from '../../core/auth/otp-auth.service';
 export class ResetPasswordComponent {
   private fb = inject(FormBuilder);
   private auth = inject(AuthService);
-  private otpAuth = inject(OtpAuthService);
   private router = inject(Router);
 
   isLoading = signal(false);
@@ -29,6 +27,16 @@ export class ResetPasswordComponent {
   });
 
   otpDigits = signal<string[]>(['', '', '', '', '', '']);
+
+  constructor() {
+    const navigationState = this.router.getCurrentNavigation()?.extras.state;
+    const resetEmail = navigationState?.['resetEmail'] ?? history.state?.resetEmail;
+
+    if (typeof resetEmail === 'string' && resetEmail.trim()) {
+      this.emailForm.patchValue({ email: resetEmail });
+      this.step.set(2);
+    }
+  }
 
   resetForm = this.fb.group({
     newPassword: ['', [Validators.required, Validators.minLength(8)]]
@@ -48,16 +56,28 @@ export class ResetPasswordComponent {
     this.isLoading.set(true);
     this.errorMessage.set('');
 
-    this.otpAuth.sendOtp(this.emailForm.value.email!).subscribe({
-      next: () => {
-        this.isLoading.set(false);
+    this.auth.forgotPassword(this.emailForm.value.email!)
+      .then(() => {
+        this.otpDigits.set(['', '', '', '', '', '']);
         this.step.set(2);
-      },
-      error: (err) => {
-        this.isLoading.set(false);
-        this.errorMessage.set(err.error?.message || 'Failed to send code. Please try again.');
-      }
-    });
+      })
+      .catch((err) => this.errorMessage.set(err.error?.message || 'Failed to send code. Please try again.'))
+      .finally(() => this.isLoading.set(false));
+  }
+
+  async onResendOtp() {
+    if (this.isLoading()) return;
+
+    this.isLoading.set(true);
+    this.errorMessage.set('');
+    try {
+      await this.auth.forgotPassword(this.emailForm.value.email!);
+      this.otpDigits.set(['', '', '', '', '', '']);
+    } catch (err: any) {
+      this.errorMessage.set(err.error?.message || 'Failed to send a new code. Please try again.');
+    } finally {
+      this.isLoading.set(false);
+    }
   }
 
   onOtpInput(event: Event, index: number) {
@@ -74,11 +94,21 @@ export class ResetPasswordComponent {
     if (value.length === 1) {
       digits[index] = value;
       this.otpDigits.set(digits);
-      if (index < 5) {
+      if (index < this.otpDigits().length - 1) {
         const inputs = document.querySelectorAll('.otp-box');
         (inputs[index + 1] as HTMLInputElement)?.focus();
       }
     }
+  }
+
+  onOtpPaste(event: ClipboardEvent) {
+    const pastedCode = event.clipboardData?.getData('text')?.replace(/\D/g, '').slice(0, this.otpDigits().length);
+    if (!pastedCode) return;
+
+    event.preventDefault();
+    this.otpDigits.set(Array.from({ length: 6 }, (_, index) => pastedCode[index] ?? ''));
+    const inputs = document.querySelectorAll<HTMLInputElement>('.otp-box');
+    inputs[Math.min(pastedCode.length, inputs.length) - 1]?.focus();
   }
 
   onOtpKeydown(event: KeyboardEvent, index: number) {
@@ -118,7 +148,12 @@ export class ResetPasswordComponent {
       this.isSuccess.set(true);
       setTimeout(() => this.router.navigate(['/login']), 2000);
     } catch (err: any) {
-      this.errorMessage.set(err.error?.message || 'Failed to reset password. Please try again.');
+      const message = err.error?.message || 'Failed to reset password. Please try again.';
+      this.errorMessage.set(message);
+      if (/otp|verification|code/i.test(message)) {
+        this.otpDigits.set(['', '', '', '', '', '']);
+        this.step.set(2);
+      }
     } finally {
       this.isLoading.set(false);
     }

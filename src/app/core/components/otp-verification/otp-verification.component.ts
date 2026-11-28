@@ -17,6 +17,7 @@ export class OtpVerificationComponent implements OnInit, OnDestroy {
   private auth = inject(AuthService);
 
   @Input() email = '';
+  @Input() verificationId = '';
   @Output() verified = new EventEmitter<void>();
   @Output() backClicked = new EventEmitter<void>();
 
@@ -24,6 +25,7 @@ export class OtpVerificationComponent implements OnInit, OnDestroy {
   isLoading = signal(false);
   errorMessage = signal('');
   countdown = signal(0);
+  resendCountdown = signal(0);
   isShaking = signal(false);
   isSuccess = signal(false);
 
@@ -36,15 +38,20 @@ export class OtpVerificationComponent implements OnInit, OnDestroy {
   });
 
   private countdownInterval: ReturnType<typeof setInterval> | null = null;
+  private expiryTotal = 1;
 
   ngOnInit() {
     if (this.email) {
       this.emailForm.patchValue({ email: this.email });
       this.step.set(2);
-      this.startCountdown();
+      this.verificationId ||= sessionStorage.getItem('emailVerificationId') ?? '';
+      if (this.verificationId) {
+        this.otpAuth.challengeStatus(this.verificationId).subscribe({
+          next: ({ data }) => this.startCountdown(data.otpExpiresIn, data.resendAvailableIn),
+          error: () => { this.verificationId = ''; this.countdown.set(0); this.errorMessage.set('Your verification session expired. Please sign in again.'); }
+        });
+      } else this.startCountdown(0, 0);
       setTimeout(() => this.focusOtpInput(0), 100);
-    } else {
-      this.startCountdown();
     }
   }
 
@@ -76,7 +83,7 @@ export class OtpVerificationComponent implements OnInit, OnDestroy {
   }
 
   get countdownPercent(): number {
-    return (this.countdown() / 60) * 100;
+    return (this.countdown() / this.expiryTotal) * 100;
   }
 
   get isCountdownUrgent(): boolean {
@@ -90,10 +97,12 @@ export class OtpVerificationComponent implements OnInit, OnDestroy {
     this.errorMessage.set('');
 
     this.otpAuth.sendOtp(this.emailValue).subscribe({
-      next: () => {
+      next: ({ data }) => {
         this.isLoading.set(false);
         this.step.set(2);
-        this.startCountdown();
+        this.verificationId = data.verificationId;
+        sessionStorage.setItem('emailVerificationId', data.verificationId);
+        this.startCountdown(data.otpExpiresIn, data.resendAvailableIn);
         setTimeout(() => this.focusOtpInput(0), 100);
       },
       error: (err) => {
@@ -172,7 +181,7 @@ export class OtpVerificationComponent implements OnInit, OnDestroy {
     this.isLoading.set(true);
     this.errorMessage.set('');
 
-    this.otpAuth.verifyOtp(this.emailValue, this.otpValue).subscribe({
+    this.otpAuth.verifyOtp(this.emailValue, this.otpValue, this.verificationId || undefined).subscribe({
       next: (response) => {
         this.auth['setSession'](response);
         this.isLoading.set(false);
@@ -189,15 +198,17 @@ export class OtpVerificationComponent implements OnInit, OnDestroy {
   }
 
   onResendOtp() {
-    if (this.countdown() > 0 || this.isLoading()) return;
+    if (this.resendCountdown() > 0 || this.isLoading()) return;
 
     this.isLoading.set(true);
     this.errorMessage.set('');
 
     this.otpAuth.sendOtp(this.emailValue).subscribe({
-      next: () => {
+      next: ({ data }) => {
         this.isLoading.set(false);
-        this.startCountdown();
+        this.verificationId = data.verificationId;
+        sessionStorage.setItem('emailVerificationId', data.verificationId);
+        this.startCountdown(data.otpExpiresIn, data.resendAvailableIn);
       },
       error: (err) => {
         this.isLoading.set(false);
@@ -227,17 +238,17 @@ export class OtpVerificationComponent implements OnInit, OnDestroy {
     }
   }
 
-  private startCountdown() {
+  private startCountdown(expirySeconds: number, resendSeconds: number) {
     this.stopCountdown();
-    this.countdown.set(60);
+    this.expiryTotal = Math.max(1, expirySeconds);
+    this.countdown.set(Math.max(0, expirySeconds));
+    this.resendCountdown.set(Math.max(0, resendSeconds));
     this.countdownInterval = setInterval(() => {
       const current = this.countdown();
-      if (current <= 1) {
-        this.countdown.set(0);
-        this.stopCountdown();
-      } else {
-        this.countdown.set(current - 1);
-      }
+      if (current > 0) this.countdown.set(current - 1);
+      const resend = this.resendCountdown();
+      if (resend > 0) this.resendCountdown.set(resend - 1);
+      if (current <= 1 && resend <= 1) this.stopCountdown();
     }, 1000);
   }
 

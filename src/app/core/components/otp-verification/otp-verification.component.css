@@ -9,15 +9,20 @@
 /* ── OTP Input Boxes ── */
 
 .otp-inputs {
-  display: flex;
-  gap: 0.5rem;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: clamp(0.25rem, 2vw, 0.5rem);
   justify-content: center;
-  flex-wrap: wrap;
+  width: 100%;
+  max-width: 22rem;
+  margin-inline: auto;
 }
 
 .otp-box {
-  width: 48px;
+  width: min(100%, 48px);
+  min-width: 0;
   height: 56px;
+  justify-self: center;
   border-radius: 0.75rem;
   border: 2px solid oklch(var(--bc) / 0.2);
   background-color: oklch(var(--b2));
@@ -52,11 +57,9 @@
 }
 
 @media (max-width: 480px) {
-  .otp-inputs {
-    gap: 0.375rem;
-  }
   .otp-box {
-    width: 44px;
+    width: 100%;
+    max-width: 44px;
     height: 52px;
     font-size: 1.25rem;
     border-radius: 0.625rem;
@@ -64,11 +67,8 @@
 }
 
 @media (max-width: 360px) {
-  .otp-inputs {
-    gap: 0.25rem;
-  }
   .otp-box {
-    width: 40px;
+    max-width: 40px;
     height: 48px;
     font-size: 1.125rem;
   }

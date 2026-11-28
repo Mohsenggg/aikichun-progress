@@ -22,7 +22,10 @@
 
           <div class="form-control">
             <label class="label"><span class="label-text">Email</span></label>
-            <input type="email" formControlName="email" placeholder="you@example.com" class="input input-bordered w-full" />
+            <input type="email" formControlName="email" (input)="onEmailChanged()" placeholder="you@example.com" class="input input-bordered w-full" />
+            @if (emailError()) {
+              <span class="label-text-alt text-error" role="alert">{{ emailError() }}</span>
+            }
           </div>
 
           <div class="form-control">
@@ -56,8 +59,20 @@
           <h2 class="card-title text-lg justify-center">Personal Information</h2>
 
           <div class="form-control">
-            <label class="label"><span class="label-text">Date of Birth</span></label>
-            <input type="date" formControlName="dateOfBirth" class="input input-bordered w-full" />
+            <label for="register-date-of-birth" class="label"><span class="label-text">Date of Birth</span></label>
+            <input id="register-date-of-birth" type="date" lang="en-US" dir="ltr"
+              autocomplete="bday" formControlName="dateOfBirth" class="input input-bordered w-full"
+              aria-describedby="register-birth-date-help"
+              [attr.aria-invalid]="form.controls.dateOfBirth.touched && form.controls.dateOfBirth.invalid ? true : null" />
+            <p id="register-birth-date-help" class="mt-1 text-xs">
+              @if (form.controls.dateOfBirth.touched && form.controls.dateOfBirth.hasError('required')) {
+                <span class="text-error">Date of birth is required.</span>
+              } @else if (form.controls.dateOfBirth.touched && form.controls.dateOfBirth.invalid) {
+                <span class="text-error">Enter a valid date.</span>
+              } @else {
+                <span class="text-base-content/70">Choose your date of birth from the calendar.</span>
+              }
+            </p>
           </div>
 
           <div class="form-control">
@@ -185,9 +200,7 @@
 
       <!-- Error / Success Messages -->
       @if (errorMessage()) {
-        <div class="alert alert-error text-sm">
-          <span>{{ errorMessage() }}</span>
-        </div>
+        <p class="text-error text-sm" role="alert">{{ errorMessage() }}</p>
       }
       @if (successMessage()) {
         <div class="alert alert-success text-sm">
@@ -204,8 +217,13 @@
         }
 
         @if (!isLastStep) {
-          <button type="button" (click)="nextStep()" [disabled]="!isCurrentStepValid" class="btn btn-primary flex-1 text-white">
-            Next
+          <button type="button" (click)="nextStep()" [disabled]="!isCurrentStepValid || isCheckingEmail()" class="btn btn-primary flex-1 text-white">
+            @if (isCheckingEmail()) {
+              <span class="loading loading-spinner loading-sm" aria-hidden="true"></span>
+              Checking email…
+            } @else {
+              Next
+            }
           </button>
         } @else {
           <button type="submit" [disabled]="form.invalid || isLoading()" class="btn btn-primary flex-1 text-white">

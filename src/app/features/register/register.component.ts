@@ -7,6 +7,18 @@ import { ProgressIndicatorComponent } from './components/progress-indicator/prog
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
 
+function validateBirthDate(control: AbstractControl): ValidationErrors | null {
+  const value: string = control.value;
+  if (!value) return null;
+  if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(value) || value.startsWith('0000')) {
+    return { birthDate: true };
+  }
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value
+    ? { birthDate: true }
+    : null;
+}
+
 @Component({
   selector: 'app-register',
   standalone: true,
@@ -22,7 +34,9 @@ export class RegisterComponent {
   step = signal(1);
   totalSteps = 4;
   isLoading = signal(false);
+  isCheckingEmail = signal(false);
   errorMessage = signal('');
+  emailError = signal('');
   successMessage = signal('');
 
   profilePhotoFile: File | null = null;
@@ -54,7 +68,7 @@ export class RegisterComponent {
     fullName: ['', [Validators.required, Validators.minLength(2)]],
     email: ['', [Validators.required, Validators.email]],
     password: ['', [Validators.required, Validators.minLength(8), Validators.pattern(/^(?=.*[A-Z])(?=.*\d).+$/)]],
-    dateOfBirth: ['', Validators.required],
+    dateOfBirth: ['', [Validators.required, validateBirthDate]],
     profession: ['', Validators.required],
     branch: ['', Validators.required],
     phoneCountryCode: ['+20', Validators.required],
@@ -116,9 +130,32 @@ export class RegisterComponent {
   }
 
   nextStep() {
-    if (this.step() < this.totalSteps && this.isCurrentStepValid) {
-      this.step.update(s => s + 1);
+    if (!this.isCurrentStepValid || this.isCheckingEmail()) return;
+    if (this.step() !== 1) {
+      if (this.step() < this.totalSteps) this.step.update(s => s + 1);
+      return;
     }
+
+    this.emailError.set('');
+    this.isCheckingEmail.set(true);
+    this.registrationService.checkEmailAvailability(this.form.controls.email.value ?? '').subscribe({
+      next: ({ available }) => {
+        this.isCheckingEmail.set(false);
+        if (!available) {
+          this.emailError.set('This email is already registered. Please log in or use another email.');
+          return;
+        }
+        this.step.update(s => s + 1);
+      },
+      error: () => {
+        this.isCheckingEmail.set(false);
+        this.emailError.set('We could not check this email right now. Please try again.');
+      }
+    });
+  }
+
+  onEmailChanged() {
+    this.emailError.set('');
   }
 
   prevStep() {

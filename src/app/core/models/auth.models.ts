@@ -33,13 +33,24 @@ export interface AuthResponse {
   token: string;
   tokenType: string;
   expiresAt: string;
+  code?: string;
+  message?: string;
+  data?: OtpIssue;
+}
+
+export interface OtpIssue {
+  verificationId: string;
+  otpExpiresIn: number;
+  resendAvailableIn: number;
 }
 
 export interface SendOtpRequest {
   email: string;
+  verificationId?: string;
 }
 
 export interface VerifyOtpRequest {
   email: string;
   otp: string;
+  verificationId?: string;
 }
