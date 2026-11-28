@@ -1,0 +1,197 @@
+<div class="level-detail-canvas">
+  <div class="level-workspace-container">
+    <!-- Toast Error Notification -->
+    @if (errorMessage()) {
+      <div class="toast-error-banner" role="alert">
+        <div class="toast-error-content">
+          <svg class="toast-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="8" x2="12" y2="12"></line>
+            <line x1="12" y1="16" x2="12.01" y2="16"></line>
+          </svg>
+          <span class="toast-msg">{{ errorMessage() }}</span>
+        </div>
+        <button type="button" class="toast-close" (click)="traineeRoadmapService.clearError()" aria-label="Dismiss error">✕</button>
+      </div>
+    }
+
+    <!-- Inactive Subscription Warning Banner -->
+    @if (isSubscriptionInactive()) {
+      <div class="inactive-alert-banner" role="alert">
+        <div class="alert-icon-box">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path>
+            <line x1="12" y1="9" x2="12" y2="13"></line>
+            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+          </svg>
+        </div>
+        <div class="alert-body">
+          <strong class="alert-title">Subscription Inactive:</strong>
+          <span class="alert-desc">Your subscription is currently inactive. Contact your coach or dojo administrator to renew your membership and record new progress.</span>
+        </div>
+      </div>
+    }
+
+    <!-- Navigation Bar -->
+    <div class="nav-bar-container">
+      <button type="button" class="back-btn" (click)="goBack()">
+        <svg class="back-arrow-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="19" y1="12" x2="5" y2="12"></line>
+          <polyline points="12 19 5 12 12 5"></polyline>
+        </svg>
+        <span>Back to Phases</span>
+      </button>
+    </div>
+
+    @if (isLoading() && !currentPhase()) {
+      <div class="skeleton-container">
+        <div class="skeleton-header"></div>
+        <div class="skeleton-card"></div>
+        <div class="skeleton-card"></div>
+      </div>
+    } @else {
+      @if (currentPhase(); as phase) {
+        @if (phase.isLocked) {
+          <!-- Locked Phase Guard (blocks direct URL access) -->
+          <div class="not-found-card">
+            <div class="empty-state-icon-box">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+              </svg>
+            </div>
+            <h3 class="not-found-title">Phase Locked</h3>
+            <p class="not-found-subtitle">Complete all previous phases to 100% before accessing Phase {{ phase.position }} ({{ phase.name }}).</p>
+            <button type="button" class="not-found-back-btn" (click)="goBack()">Return to Phases</button>
+          </div>
+        } @else {
+          <!-- Phase Hero Header -->
+          <div class="level-hero-card" [class.level-completed]="phase.progressPercentage >= 100">
+            <div class="level-hero-main">
+              <div class="level-left-cluster">
+                <div class="level-actions">
+                  @if (phase.description) {
+                    <button
+                      type="button"
+                      class="level-action-btn"
+                      (click)="openPhaseInfo(phase, $event)"
+                      title="View phase information"
+                      aria-label="View phase information"
+                    >
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="12" y1="16" x2="12" y2="12"></line>
+                        <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                      </svg>
+                    </button>
+                  }
+                  @if (phase.link) {
+                    <a
+                      [href]="phase.link"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="level-action-btn level-action-link"
+                      title="Open phase curriculum resource"
+                      aria-label="Open phase curriculum resource"
+                    >
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                        <polyline points="15 3 21 3 21 9"></polyline>
+                        <line x1="10" y1="14" x2="21" y2="3"></line>
+                      </svg>
+                    </a>
+                  }
+                </div>
+
+                <div class="level-hero-stats">
+                  <app-progress-ring
+                    [percentage]="phase.progressPercentage"
+                    [size]="64"
+                    [strokeWidth]="5"
+                    [color]="phase.progressPercentage >= 100 ? '#84B067' : '#D6CC8F'"
+                    trackColor="rgba(214, 204, 143, 0.14)"
+                    [textSize]="'13px'"
+                  ></app-progress-ring>
+                  <div class="level-stats-labels">
+                    <span class="level-steps-count">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="m9 11 3 3L22 4"></path>
+                        <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+                      </svg>
+                      <span>{{ phaseWorkItemsCount(phase) }} Items</span>
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="level-title-group">
+                <span class="level-badge">Phase {{ phase.position }}</span>
+                <h1 class="level-hero-title" dir="auto">{{ phase.name }}</h1>
+                @if (phase.description) {
+                  <p class="level-hero-desc" dir="auto">{{ phase.description }}</p>
+                }
+              </div>
+            </div>
+
+            <div class="level-bar-track">
+              <div class="level-bar-fill" [style.width.%]="phase.progressPercentage"></div>
+            </div>
+          </div>
+
+          <!-- Tasks Section -->
+          <div class="steps-section">
+            @if (phase.tasks.length > 0) {
+              <div class="step-cards-stack">
+                @for (task of phase.tasks; track task.id; let first = $first) {
+                  <app-task-card
+                    [task]="task"
+                    [traineeId]="traineeId()"
+                    [initiallyExpanded]="first"
+                  ></app-task-card>
+                }
+              </div>
+            } @else {
+              <div class="empty-steps-card">
+                <h3 class="empty-steps-title">No tasks assigned yet</h3>
+                <p class="empty-steps-subtitle">Your coach has not added any tasks to this phase yet.</p>
+              </div>
+            }
+          </div>
+        }
+      } @else {
+        <div class="not-found-card">
+          <h3 class="not-found-title">Phase not found</h3>
+          <p class="not-found-subtitle">The requested phase could not be located in your roadmap.</p>
+          <button type="button" class="not-found-back-btn" (click)="goBack()">Return to Phases</button>
+        </div>
+      }
+    }
+
+    <!-- Detail Sheet -->
+    <app-task-detail-sheet [traineeId]="traineeId()"></app-task-detail-sheet>
+
+    <!-- Phase Info Modal -->
+    @if (activePhaseInfoModal(); as modalPhase) {
+      <div class="modal-backdrop" (click)="closePhaseInfo()">
+        <div class="modal-dialog" (click)="$event.stopPropagation()">
+          <div class="modal-header">
+            <div class="modal-title-group">
+              <span class="modal-level-badge">Phase {{ modalPhase.position }}</span>
+              <h3 class="modal-title" dir="auto">{{ modalPhase.name }}</h3>
+            </div>
+            <button type="button" class="modal-close-btn" (click)="closePhaseInfo()" aria-label="Close modal">✕</button>
+          </div>
+          <div class="modal-body">
+            <h4 class="modal-section-title">Overview & Objectives</h4>
+            <p class="modal-desc-text" dir="auto">{{ modalPhase.description }}</p>
+            @if (modalPhase.link) {
+              <a [href]="modalPhase.link" target="_blank" rel="noopener noreferrer" class="modal-link-btn">
+                <span>Open Phase Study Guide</span>
+              </a>
+            }
+          </div>
+        </div>
+      </div>
+    }
+  </div>
+</div>

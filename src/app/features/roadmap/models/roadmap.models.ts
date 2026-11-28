@@ -1,3 +1,5 @@
+import { AccessMode } from './trainee.models';
+
 export interface CheckDefinition {
   id: number;
   name: string;
@@ -7,55 +9,56 @@ export interface CheckDefinition {
   updatedAt?: string;
 }
 
-export interface PriorityStage {
+export interface PriorityTask {
   id: number;
   name: string;
-  color?: string; // hex e.g. "#d92027"
+  color?: string;
   description?: string | null;
 }
 
-export interface Task {
+export interface Subtask {
   id: number;
+  taskId: number;
   code?: string | null;
   title: string;
-  description: string;
+  description?: string | null;
   link?: string | null;
-  weight?: number | null;
+  weight: number;
+  position: number;
+  isMain: boolean;
   active: boolean;
-  checks?: CheckDefinition[];
+  checks: CheckDefinition[];
   createdAt?: string;
   updatedAt?: string;
 }
 
-export interface StageTask {
-  id: number; // roadmap_stage_task.id (join table PK)
-  taskId?: number;
-  stageId: number;
-  position: number;
-  isMain: boolean;
-  task: Task; // embedded full Task
-}
-
-export interface RoadmapStage {
+export interface Task {
   id: number;
-  levelId: number;
+  phaseId: number;
   code?: string | null;
   name?: string | null;
+  description?: string | null;
   link?: string | null;
   weight: number;
   position: number;
-  priorityStage: PriorityStage | null;
-  tasks: StageTask[];
+  active: boolean;
+  isContainer: boolean;
+  priorityTask: PriorityTask | null;
+  checks: CheckDefinition[];
+  subtasks: Subtask[];
+  createdAt?: string;
+  updatedAt?: string;
 }
 
-export interface Level {
+export interface Phase {
   id: number;
   roadmapId: number;
   name: string;
+  description?: string | null;
   link?: string | null;
-  weight?: number;
+  weight: number;
   position: number;
-  stages: RoadmapStage[];
+  tasks: Task[];
 }
 
 export interface Roadmap {
@@ -63,7 +66,8 @@ export interface Roadmap {
   name: string;
   description?: string | null;
   isActive: boolean;
-  levels: Level[];
+  accessMode?: AccessMode;
+  phases: Phase[];
 }
 
 // Request DTOs
@@ -71,66 +75,76 @@ export interface RoadmapRequest {
   name: string;
   description?: string | null;
   isActive?: boolean;
+  accessMode?: AccessMode;
 }
 
-export interface LevelRequest {
+export interface PhaseRequest {
   name: string;
-  roadmapId: number;
+  description?: string | null;
   link?: string | null;
   weight?: number;
   position?: number;
 }
 
-export interface LevelReorderItem {
+export interface PhaseReorderItem {
   id: number;
   position: number;
 }
 
-export interface PriorityStageRequest {
+export interface PriorityTaskRequest {
   name: string;
   color?: string;
   description?: string | null;
 }
 
-export interface StageRequest {
-  name?: string | null;
-  levelId: number;
+export interface TaskRequest {
+  phaseId: number;
+  priorityId?: number | null;
   code?: string | null;
+  name?: string | null;
+  description?: string | null;
   link?: string | null;
   weight?: number;
   position?: number;
-  priorityStageId?: number | null;
+  active?: boolean;
+  checkDefinitionIds?: number[];
 }
 
-export interface StageReorderItem {
+export interface TaskReorderItem {
   id: number;
   position: number;
 }
 
-export interface StageTaskPlacement {
-  taskId: number;
+export interface SubtaskCreateRequest {
+  code?: string | null;
+  title: string;
+  description?: string | null;
+  link?: string | null;
+  weight?: number;
   position?: number;
   isMain?: boolean;
+  active?: boolean;
+  checkDefinitionIds?: number[];
 }
 
-export interface StageTaskMoveRequest {
-  targetStageId: number;
-  targetPosition?: number;
-}
-
-export interface StageTaskReorderItem {
-  taskId: number;
-  position: number;
-  id?: number;
-}
-
-export interface TaskRequest {
+export interface SubtaskUpdateRequest {
+  code?: string | null;
   title: string;
-  description?: string;
+  description?: string | null;
   link?: string | null;
   weight?: number;
   active?: boolean;
   checkDefinitionIds?: number[];
+}
+
+export interface SubtaskMoveRequest {
+  targetTaskId: number;
+  targetPosition?: number;
+}
+
+export interface SubtaskReorderItem {
+  subtaskId: number;
+  position: number;
 }
 
 export interface CheckDefinitionRequest {
@@ -145,13 +159,13 @@ export interface TraineeCheckProgressRequest {
 // UI-Only State Types
 export type EditTarget =
   | { kind: 'roadmap'; id: number; initialName: string; initialDescription: string }
-  | { kind: 'level'; id: number; initialValue: string; initialLink?: string | null; initialWeight?: number }
-  | { kind: 'stage'; id: number; initialName: string; initialCode?: string | null; initialWeight: number; initialLink?: string | null }
-  | { kind: 'priorityStage'; id: number; initialName: string; initialColor: string; initialDescription?: string | null }
+  | { kind: 'phase'; id: number; initialValue: string; initialLink?: string | null; initialWeight?: number }
+  | { kind: 'priorityTask'; id: number; initialName: string; initialColor: string; initialDescription?: string | null }
   | null;
 
 export type DialogMode =
-  | { kind: 'createTask'; stageId: number }
-  | { kind: 'editTask'; task: Task; stageId: number }
-  | { kind: 'addExistingTask'; stageId: number }
+  | { kind: 'createTask'; phaseId: number }
+  | { kind: 'editTask'; task: Task; phaseId: number }
+  | { kind: 'createSubtask'; taskId: number }
+  | { kind: 'editSubtask'; subtask: Subtask; taskId: number }
   | null;

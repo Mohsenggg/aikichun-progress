@@ -5,9 +5,11 @@ import { environment } from '../../../../environments/environment';
 import { AuthService } from '../../../core/auth/auth.service';
 import {
   TraineeRoadmapHierarchy,
-  TraineeTaskProgress,
-  TraineeStageTask,
-  PriorityStageInfo,
+  TraineeItemProgress,
+  TraineeTask,
+  TraineeSubtask,
+  TraineeDetailSelection,
+  PriorityTaskInfo,
   TraineeCheckToggleRequest
 } from '../models/trainee.models';
 
@@ -23,19 +25,19 @@ export class TraineeRoadmapService {
   roadmap = signal<TraineeRoadmapHierarchy | null>(null);
   isLoading = signal<boolean>(false);
   error = signal<string | null>(null);
-  selectedTaskForDetail = signal<TraineeStageTask | null>(null);
-  activePriorityPopup = signal<{ info: PriorityStageInfo; x: number; y: number } | null>(null);
+  selectedDetailItem = signal<TraineeDetailSelection>(null);
+  activePriorityPopup = signal<{ info: PriorityTaskInfo; x: number; y: number } | null>(null);
 
-  private errorTimeout: any = null;
+  private errorTimeout: ReturnType<typeof setTimeout> | null = null;
 
-  setError(err: unknown) {
+  setError(err: unknown): void {
     let msg = 'An unexpected error occurred';
     if (err instanceof HttpErrorResponse) {
       msg = err.error?.message || err.message || `Server error (${err.status})`;
     } else if (typeof err === 'string') {
       msg = err;
-    } else if (err && typeof (err as any).message === 'string') {
-      msg = (err as any).message;
+    } else if (err && typeof (err as { message?: unknown }).message === 'string') {
+      msg = (err as { message: string }).message;
     }
     this.error.set(msg);
 
@@ -48,7 +50,7 @@ export class TraineeRoadmapService {
     }, 5000);
   }
 
-  clearError() {
+  clearError(): void {
     if (this.errorTimeout) {
       clearTimeout(this.errorTimeout);
       this.errorTimeout = null;
@@ -71,58 +73,83 @@ export class TraineeRoadmapService {
     );
   }
 
-  toggleCheck(traineeId: string | null | undefined, taskId: number, checkDefId: number, completed: boolean): void {
+  toggleTaskCheck(
+    traineeId: string | null | undefined,
+    taskId: number,
+    checkDefId: number,
+    completed: boolean
+  ): void {
     const id = traineeId || this.authService.currentUserUUID();
     if (!id) return;
     const currentRoadmap = this.roadmap();
     if (!currentRoadmap) return;
 
-    // 1. Deep clone state snapshot for potential rollback
     const snapshot = JSON.parse(JSON.stringify(currentRoadmap)) as TraineeRoadmapHierarchy;
 
-    // 2. Optimistically update local signal state
-    const optimisticallyUpdated = this.applyLocalCheckToggle(currentRoadmap, taskId, checkDefId, completed);
+    const optimisticallyUpdated = this.applyLocalTaskCheckToggle(currentRoadmap, taskId, checkDefId, completed);
     const recalculated = this.recalculateHierarchy(optimisticallyUpdated);
     this.roadmap.set(recalculated);
+    this.syncSelectedDetail(recalculated);
 
-    // Update selectedTaskForDetail if open
-    const currentSelected = this.selectedTaskForDetail();
-    if (currentSelected && currentSelected.task.id === taskId) {
-      const updatedTask = this.findStageTask(recalculated, taskId);
-      if (updatedTask) {
-        this.selectedTaskForDetail.set(updatedTask);
-      }
-    }
-
-    // 3. Background server sync
     const payload: TraineeCheckToggleRequest = { completed };
-    this.http.put<TraineeTaskProgress>(
+    this.http.put<TraineeItemProgress>(
       `${this.base}/${id}/tasks/${taskId}/checks/${checkDefId}`,
       payload
     ).subscribe({
       next: (serverProgress) => {
-        // Silently reconcile server progress
-        this.reconcileServerProgress(taskId, serverProgress);
+        this.reconcileTaskServerProgress(taskId, serverProgress);
       },
       error: (err) => {
-        // Rollback state on error
         this.roadmap.set(snapshot);
-        if (currentSelected && currentSelected.task.id === taskId) {
-          const originalTask = this.findStageTask(snapshot, taskId);
-          if (originalTask) {
-            this.selectedTaskForDetail.set(originalTask);
-          }
-        }
-        this.setError('Failed to save check progress. Changes reverted.');
+        this.syncSelectedDetail(snapshot);
+        this.setError(err instanceof HttpErrorResponse && err.error?.message
+          ? err.error.message
+          : 'Failed to save check progress. Changes reverted.');
       }
     });
   }
 
-  selectTaskForDetail(task: TraineeStageTask | null): void {
-    this.selectedTaskForDetail.set(task);
+  toggleSubtaskCheck(
+    traineeId: string | null | undefined,
+    subtaskId: number,
+    checkDefId: number,
+    completed: boolean
+  ): void {
+    const id = traineeId || this.authService.currentUserUUID();
+    if (!id) return;
+    const currentRoadmap = this.roadmap();
+    if (!currentRoadmap) return;
+
+    const snapshot = JSON.parse(JSON.stringify(currentRoadmap)) as TraineeRoadmapHierarchy;
+
+    const optimisticallyUpdated = this.applyLocalSubtaskCheckToggle(currentRoadmap, subtaskId, checkDefId, completed);
+    const recalculated = this.recalculateHierarchy(optimisticallyUpdated);
+    this.roadmap.set(recalculated);
+    this.syncSelectedDetail(recalculated);
+
+    const payload: TraineeCheckToggleRequest = { completed };
+    this.http.put<TraineeItemProgress>(
+      `${this.base}/${id}/subtasks/${subtaskId}/checks/${checkDefId}`,
+      payload
+    ).subscribe({
+      next: (serverProgress) => {
+        this.reconcileSubtaskServerProgress(subtaskId, serverProgress);
+      },
+      error: (err) => {
+        this.roadmap.set(snapshot);
+        this.syncSelectedDetail(snapshot);
+        this.setError(err instanceof HttpErrorResponse && err.error?.message
+          ? err.error.message
+          : 'Failed to save check progress. Changes reverted.');
+      }
+    });
   }
 
-  showPriorityPopup(info: PriorityStageInfo, x: number, y: number): void {
+  selectDetailItem(selection: TraineeDetailSelection): void {
+    this.selectedDetailItem.set(selection);
+  }
+
+  showPriorityPopup(info: PriorityTaskInfo, x: number, y: number): void {
     this.activePriorityPopup.set({ info, x, y });
   }
 
@@ -130,52 +157,82 @@ export class TraineeRoadmapService {
     this.activePriorityPopup.set(null);
   }
 
-  private applyLocalCheckToggle(
+  private applyLocalTaskCheckToggle(
     roadmap: TraineeRoadmapHierarchy,
     taskId: number,
     checkDefId: number,
     completed: boolean
   ): TraineeRoadmapHierarchy {
-    const levels = roadmap.levels.map(lvl => ({
-      ...lvl,
-      stages: lvl.stages.map(stg => ({
-        ...stg,
-        tasks: stg.tasks.map(st => {
-          if (st.task.id !== taskId) return st;
+    const phases = roadmap.phases.map(ph => ({
+      ...ph,
+      tasks: ph.tasks.map(t => {
+        if (t.id !== taskId || t.isContainer || !t.progress) return t;
+        return {
+          ...t,
+          progress: this.toggleCheckInProgress(t.progress, checkDefId, completed)
+        };
+      })
+    }));
+    return { ...roadmap, phases };
+  }
 
-          const updatedChecks = st.progress.checks.map(chk =>
-            chk.checkDefinitionId === checkDefId
-              ? { ...chk, completed, completedAt: completed ? new Date().toISOString() : null }
-              : chk
-          );
-
-          const total = updatedChecks.length;
-          const completedCount = updatedChecks.filter(c => c.completed).length;
-          const progressPercentage = total > 0 ? Math.round((completedCount / total) * 10000) / 100 : 0;
-          const status = completedCount === 0
-            ? 'NOT_STARTED'
-            : completedCount === total
-              ? 'COMPLETED'
-              : 'IN_PROGRESS';
-
+  private applyLocalSubtaskCheckToggle(
+    roadmap: TraineeRoadmapHierarchy,
+    subtaskId: number,
+    checkDefId: number,
+    completed: boolean
+  ): TraineeRoadmapHierarchy {
+    const phases = roadmap.phases.map(ph => ({
+      ...ph,
+      tasks: ph.tasks.map(t => ({
+        ...t,
+        subtasks: t.subtasks.map(sub => {
+          if (sub.id !== subtaskId) return sub;
           return {
-            ...st,
-            progress: {
-              ...st.progress,
-              completedChecksCount: completedCount,
-              totalChecksCount: total,
-              progressPercentage,
-              status: status as any,
-              checks: updatedChecks
-            }
+            ...sub,
+            progress: this.toggleCheckInProgress(sub.progress, checkDefId, completed)
           };
         })
       }))
     }));
-
-    return { ...roadmap, levels };
+    return { ...roadmap, phases };
   }
 
+  private toggleCheckInProgress(
+    progress: TraineeItemProgress,
+    checkDefId: number,
+    completed: boolean
+  ): TraineeItemProgress {
+    const updatedChecks = progress.checks.map(chk =>
+      chk.checkDefinitionId === checkDefId
+        ? { ...chk, completed, completedAt: completed ? new Date().toISOString() : null }
+        : chk
+    );
+    const total = updatedChecks.length;
+    const completedCount = updatedChecks.filter(c => c.completed).length;
+    const progressPercentage = total > 0 ? this.round2((completedCount / total) * 100) : 0;
+    const status = completedCount === 0
+      ? 'NOT_STARTED'
+      : completedCount === total
+        ? 'COMPLETED'
+        : 'IN_PROGRESS';
+
+    return {
+      ...progress,
+      completedChecksCount: completedCount,
+      totalChecksCount: total,
+      progressPercentage,
+      status,
+      checks: updatedChecks
+    };
+  }
+
+  /**
+   * Mirrors backend RoadmapProgressCalculator exactly:
+   * - Unrounded intermediate fractions (taskFraction, phaseFraction), rounded to 2 decimals only for display.
+   * - All active Tasks included in Phase denominator; zero-check Subtasks excluded from Container Task denominator.
+   * - Recomputes PROGRESSIVE Phase locking live.
+   */
   private recalculateHierarchy(roadmap: TraineeRoadmapHierarchy): TraineeRoadmapHierarchy {
     let totalRoadmapWeight = 0;
     let earnedRoadmapPoints = 0;
@@ -183,81 +240,118 @@ export class TraineeRoadmapService {
     let completedTasksCount = 0;
     let inProgressTasksCount = 0;
 
-    const levels = roadmap.levels.map(level => {
-      let totalStageWeight = 0;
-      let earnedStagePoints = 0;
+    const phases = roadmap.phases.map(phase => {
+      let totalTaskWeightInPhase = 0;
+      phase.tasks.forEach(t => {
+        totalTaskWeightInPhase += t.weight > 0 ? t.weight : 10;
+      });
 
-      const stages = level.stages.map(stage => {
-        const stageWeight = stage.weight ?? 10;
-        totalStageWeight += stageWeight;
+      let earnedTaskPointsInPhase = 0;
 
-        let totalTaskWeightWithChecks = 0;
-        let earnedTaskPoints = 0;
+      const tasks = phase.tasks.map(task => {
+        const taskWeight = task.weight > 0 ? task.weight : 10;
+        const percentageOfPhase = totalTaskWeightInPhase > 0
+          ? this.round2((taskWeight / totalTaskWeightInPhase) * 100)
+          : 0;
 
-        stage.tasks.forEach(st => {
-          const task = st.task;
-          if (!task || !task.active) return;
+        let taskFraction = 0;
+        let taskProgressPercentage = 0;
 
+        if (!task.isContainer && task.subtasks.length === 0) {
           totalTasksCount++;
-          const totalChecks = st.progress.totalChecksCount;
-          const completedChecks = st.progress.completedChecksCount;
-          const taskWeight = task.weight ?? 10;
-
+          const totalChecks = task.progress?.totalChecksCount ?? 0;
+          const completedChecks = task.progress?.completedChecksCount ?? 0;
           if (totalChecks > 0) {
-            totalTaskWeightWithChecks += taskWeight;
-            const taskFraction = completedChecks / totalChecks;
-            earnedTaskPoints += taskWeight * taskFraction;
-
+            taskFraction = completedChecks / totalChecks;
+            taskProgressPercentage = this.round2(taskFraction * 100);
             if (completedChecks === totalChecks) {
               completedTasksCount++;
             } else if (completedChecks > 0) {
               inProgressTasksCount++;
             }
           }
-        });
+        } else {
+          let totalSubtaskWeightWithChecks = 0;
+          let earnedSubtaskPoints = 0;
 
-        const stepProgress = totalTaskWeightWithChecks > 0
-          ? Math.round((earnedTaskPoints / totalTaskWeightWithChecks) * 10000) / 100
-          : 0;
+          task.subtasks.forEach(sub => {
+            if (!sub.active) return;
+            totalTasksCount++;
+            const totalChecks = sub.progress.totalChecksCount;
+            const completedChecks = sub.progress.completedChecksCount;
+            const subWeight = sub.weight > 0 ? sub.weight : 10;
 
-        return { ...stage, progressPercentage: stepProgress };
+            if (totalChecks > 0) {
+              totalSubtaskWeightWithChecks += subWeight;
+              earnedSubtaskPoints += subWeight * (completedChecks / totalChecks);
+              if (completedChecks === totalChecks) {
+                completedTasksCount++;
+              } else if (completedChecks > 0) {
+                inProgressTasksCount++;
+              }
+            }
+          });
+
+          if (totalSubtaskWeightWithChecks > 0) {
+            taskFraction = earnedSubtaskPoints / totalSubtaskWeightWithChecks;
+            taskProgressPercentage = this.round2(taskFraction * 100);
+          }
+        }
+
+        earnedTaskPointsInPhase += taskWeight * taskFraction;
+
+        return {
+          ...task,
+          progressPercentage: taskProgressPercentage,
+          percentageOfPhase
+        };
       });
 
-      const updatedStages = stages.map(stage => {
-        const stageWeight = stage.weight ?? 10;
-        const percentageOfLevel = totalStageWeight > 0
-          ? Math.round((stageWeight / totalStageWeight) * 10000) / 100
-          : 0;
-        earnedStagePoints += stageWeight * (stage.progressPercentage / 100);
-        return { ...stage, percentageOfLevel };
-      });
-
-      const levelProgress = totalStageWeight > 0
-        ? Math.round((earnedStagePoints / totalStageWeight) * 10000) / 100
+      const phaseFraction = totalTaskWeightInPhase > 0
+        ? earnedTaskPointsInPhase / totalTaskWeightInPhase
         : 0;
+      const phaseProgressPercentage = this.round2(phaseFraction * 100);
 
-      const levelWeight = level.weight ?? 10;
-      totalRoadmapWeight += levelWeight;
-      earnedRoadmapPoints += levelWeight * (levelProgress / 100);
+      const phaseWeight = phase.weight > 0 ? phase.weight : 10;
+      totalRoadmapWeight += phaseWeight;
+      earnedRoadmapPoints += phaseWeight * phaseFraction;
 
       return {
-        ...level,
-        progressPercentage: levelProgress,
-        stepsCount: updatedStages.length,
-        stages: updatedStages
+        ...phase,
+        progressPercentage: phaseProgressPercentage,
+        tasksCount: tasks.length,
+        tasks
       };
     });
 
+    // Recompute PROGRESSIVE Phase locking live
+    let firstIncompleteIndex = phases.length;
+    if (roadmap.accessMode === 'PROGRESSIVE') {
+      for (let i = 0; i < phases.length; i++) {
+        if ((phases[i].progressPercentage ?? 0) < 100) {
+          firstIncompleteIndex = i;
+          break;
+        }
+      }
+    }
+
+    const lockedPhases = phases.map((ph, idx) => ({
+      ...ph,
+      isLocked: roadmap.accessMode === 'PROGRESSIVE' ? idx > firstIncompleteIndex : false
+    }));
+
     const overallProgress = totalRoadmapWeight > 0
-      ? Math.round((earnedRoadmapPoints / totalRoadmapWeight) * 10000) / 100
+      ? this.round2((earnedRoadmapPoints / totalRoadmapWeight) * 100)
       : 0;
 
     return {
       ...roadmap,
-      levels,
+      phases: lockedPhases,
       progressSummary: {
         ...roadmap.progressSummary,
         overallProgressPercentage: overallProgress,
+        totalCurriculumWeight: this.round2(totalRoadmapWeight),
+        earnedWeightedPoints: this.round2(earnedRoadmapPoints),
         totalTasksCount,
         completedTasksCount,
         inProgressTasksCount
@@ -265,29 +359,73 @@ export class TraineeRoadmapService {
     };
   }
 
-  private reconcileServerProgress(taskId: number, serverProgress: TraineeTaskProgress): void {
+  private reconcileTaskServerProgress(taskId: number, serverProgress: TraineeItemProgress): void {
     const current = this.roadmap();
     if (!current) return;
 
-    const levels = current.levels.map(lvl => ({
-      ...lvl,
-      stages: lvl.stages.map(stg => ({
-        ...stg,
-        tasks: stg.tasks.map(st => st.task.id === taskId ? { ...st, progress: serverProgress } : st)
-      }))
+    const phases = current.phases.map(ph => ({
+      ...ph,
+      tasks: ph.tasks.map(t => t.id === taskId ? { ...t, progress: serverProgress } : t)
     }));
-
-    this.roadmap.set(this.recalculateHierarchy({ ...current, levels }));
+    const updated = this.recalculateHierarchy({ ...current, phases });
+    this.roadmap.set(updated);
+    this.syncSelectedDetail(updated);
   }
 
-  private findStageTask(roadmap: TraineeRoadmapHierarchy, taskId: number): TraineeStageTask | null {
-    for (const lvl of roadmap.levels) {
-      for (const stg of lvl.stages) {
-        for (const st of stg.tasks) {
-          if (st.task.id === taskId) return st;
+  private reconcileSubtaskServerProgress(subtaskId: number, serverProgress: TraineeItemProgress): void {
+    const current = this.roadmap();
+    if (!current) return;
+
+    const phases = current.phases.map(ph => ({
+      ...ph,
+      tasks: ph.tasks.map(t => ({
+        ...t,
+        subtasks: t.subtasks.map(sub => sub.id === subtaskId ? { ...sub, progress: serverProgress } : sub)
+      }))
+    }));
+    const updated = this.recalculateHierarchy({ ...current, phases });
+    this.roadmap.set(updated);
+    this.syncSelectedDetail(updated);
+  }
+
+  private syncSelectedDetail(roadmap: TraineeRoadmapHierarchy): void {
+    const selected = this.selectedDetailItem();
+    if (!selected) return;
+
+    if (selected.kind === 'task') {
+      const updatedTask = this.findTask(roadmap, selected.item.id);
+      if (updatedTask) {
+        this.selectedDetailItem.set({ kind: 'task', item: updatedTask });
+      }
+    } else {
+      const updatedSub = this.findSubtask(roadmap, selected.item.id);
+      if (updatedSub) {
+        this.selectedDetailItem.set({ kind: 'subtask', item: updatedSub });
+      }
+    }
+  }
+
+  private findTask(roadmap: TraineeRoadmapHierarchy, taskId: number): TraineeTask | null {
+    for (const ph of roadmap.phases) {
+      for (const t of ph.tasks) {
+        if (t.id === taskId) return t;
+      }
+    }
+    return null;
+  }
+
+  private findSubtask(roadmap: TraineeRoadmapHierarchy, subtaskId: number): TraineeSubtask | null {
+    for (const ph of roadmap.phases) {
+      for (const t of ph.tasks) {
+        for (const sub of t.subtasks) {
+          if (sub.id === subtaskId) return sub;
         }
       }
     }
     return null;
+  }
+
+  private round2(value: number): number {
+    return Math.round((value + Number.EPSILON) * 100) / 100;
   }
 }

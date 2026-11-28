@@ -8,19 +8,6 @@ export interface CheckDefinitionItem {
   description?: string | null;
 }
 
-export interface TraineeTaskItem {
-  id: number;
-  code?: string | null;
-  title: string;
-  description: string;
-  link?: string | null;
-  weight?: number | null;
-  active: boolean;
-  checks: CheckDefinitionItem[];
-  createdAt?: string;
-  updatedAt?: string;
-}
-
 export interface TraineeCheckProgressItem {
   checkDefinitionId: number;
   name: string;
@@ -29,12 +16,13 @@ export interface TraineeCheckProgressItem {
   completedAt?: string | null;
 }
 
-export interface TraineeTaskProgress {
+export interface TraineeItemProgress {
   id?: number | null;
   traineeId: string;
-  taskId: number;
-  stageId?: number | null;
-  taskTitle?: string | null;
+  taskId?: number | null;
+  subtaskId?: number | null;
+  phaseId?: number | null;
+  itemTitle?: string | null;
   completedChecksCount: number;
   totalChecksCount: number;
   progressPercentage: number;
@@ -45,37 +33,47 @@ export interface TraineeTaskProgress {
   updatedAt?: string | null;
 }
 
-export interface TraineeStageTask {
-  id: number;
-  stageId: number;
-  position: number;
-  isMain: boolean;
-  task: TraineeTaskItem;
-  progress: TraineeTaskProgress;
-}
-
-export interface PriorityStageInfo {
+export interface PriorityTaskInfo {
   id: number;
   name: string;
   color?: string | null;
   description?: string | null;
 }
 
-export interface TraineeStage {
+export interface TraineeSubtask {
   id: number;
-  levelId: number;
-  priorityStage?: PriorityStageInfo | null;
+  taskId: number;
+  code?: string | null;
+  title: string;
+  description?: string | null;
+  link?: string | null;
+  weight: number;
+  position: number;
+  isMain: boolean;
+  active: boolean;
+  checks: CheckDefinitionItem[];
+  progress: TraineeItemProgress;
+}
+
+export interface TraineeTask {
+  id: number;
+  phaseId: number;
+  priorityTask?: PriorityTaskInfo | null;
   code?: string | null;
   name?: string | null;
+  description?: string | null;
   link?: string | null;
   weight: number;
   position: number;
   progressPercentage: number;
-  percentageOfLevel: number;
-  tasks: TraineeStageTask[];
+  percentageOfPhase: number;
+  isContainer: boolean;
+  checks: CheckDefinitionItem[];
+  progress?: TraineeItemProgress | null;
+  subtasks: TraineeSubtask[];
 }
 
-export interface TraineeLevel {
+export interface TraineePhase {
   id: number;
   roadmapId: number;
   name: string;
@@ -84,9 +82,9 @@ export interface TraineeLevel {
   weight: number;
   position: number;
   progressPercentage: number;
-  stepsCount: number;
+  tasksCount: number;
   isLocked: boolean;
-  stages: TraineeStage[];
+  tasks: TraineeTask[];
 }
 
 export interface TraineeRoadmapProgressSummary {
@@ -106,9 +104,14 @@ export interface TraineeRoadmapHierarchy {
   description?: string | null;
   isActive: boolean;
   accessMode: AccessMode;
-  levels: TraineeLevel[];
+  phases: TraineePhase[];
   progressSummary: TraineeRoadmapProgressSummary;
 }
+
+export type TraineeDetailSelection =
+  | { kind: 'task'; item: TraineeTask }
+  | { kind: 'subtask'; item: TraineeSubtask }
+  | null;
 
 export interface TraineeCheckToggleRequest {
   completed: boolean;

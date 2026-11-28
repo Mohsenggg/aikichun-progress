@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { TraineeRoadmapService } from '../../../services/trainee-roadmap.service';
 import { AuthService } from '../../../../../core/auth/auth.service';
-import { TraineeLevel } from '../../../models/trainee.models';
+import { TraineePhase } from '../../../models/trainee.models';
 import { ProgressRingComponent } from '../../components/progress-ring/progress-ring.component';
 
 @Component({
@@ -20,7 +20,7 @@ export class TraineeHomeComponent implements OnInit {
   traineeRoadmapService = inject(TraineeRoadmapService);
 
   traineeId = signal<string>('');
-  activeLevelInfoModal = signal<TraineeLevel | null>(null);
+  activePhaseInfoModal = signal<TraineePhase | null>(null);
 
   readonly isSubscriptionInactive = computed(() => this.authService.accountStatus() === 'INACTIVE');
   roadmap = this.traineeRoadmapService.roadmap;
@@ -47,25 +47,25 @@ export class TraineeHomeComponent implements OnInit {
     this.traineeRoadmapService.getTraineeRoadmap(this.traineeId()).subscribe();
   }
 
-  openLevel(level: TraineeLevel): void {
-    if (level.isLocked) return;
-    this.router.navigate(['/trainee/level', level.id], {
+  openPhase(phase: TraineePhase): void {
+    if (phase.isLocked) return;
+    this.router.navigate(['/trainee/phase', phase.id], {
       queryParams: { traineeId: this.traineeId() }
     });
   }
 
-  levelTasksCount(level: TraineeLevel | null | undefined): number {
-    if (!level?.stages) return 0;
-    return level.stages.reduce((sum, s) => sum + (s.tasks?.length ?? 0), 0);
+  phaseWorkItemsCount(phase: TraineePhase | null | undefined): number {
+    if (!phase?.tasks) return 0;
+    return phase.tasks.reduce((sum, t) => sum + (t.isContainer ? (t.subtasks?.length ?? 0) : 1), 0);
   }
 
-  openLevelInfo(level: TraineeLevel, event: MouseEvent): void {
+  openPhaseInfo(phase: TraineePhase, event: MouseEvent): void {
     event.stopPropagation();
-    this.activeLevelInfoModal.set(level);
+    this.activePhaseInfoModal.set(phase);
   }
 
-  closeLevelInfo(): void {
-    this.activeLevelInfoModal.set(null);
+  closePhaseInfo(): void {
+    this.activePhaseInfoModal.set(null);
   }
 
   logout(): void {

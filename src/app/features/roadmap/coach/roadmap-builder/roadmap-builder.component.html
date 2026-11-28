@@ -3,24 +3,11 @@
   <header class="builder-header">
     <div class="header-brand">
       <h1 class="page-title">{{ roadmap()?.name || 'Roadmap Builder' }}</h1>
-      <p class="page-subtitle">{{ roadmap()?.description || 'Configure Aikichun progression, levels, steps, and tasks'
-        }}</p>
+      <p class="page-subtitle">{{ roadmap()?.description || 'Configure Aikichun progression: phases, tasks, subtasks,
+        and checks' }}</p>
     </div>
 
     <div class="header-actions">
-      <!-- <button type="button" class="btn btn-secondary" (click)="toggleMovementColumn()"
-        [class.active]="showMovementColumn()"
-        [title]="showMovementColumn() ? 'Hide Movement Controls' : 'Show Movement Controls'"
-        [attr.aria-label]="showMovementColumn() ? 'Hide Movement Controls' : 'Show Movement Controls'"
-        [attr.aria-pressed]="showMovementColumn()">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-          stroke-linecap="round" stroke-linejoin="round">
-          <polyline points="7 15 12 20 17 15"></polyline>
-          <polyline points="7 9 12 4 17 9"></polyline>
-        </svg>
-        <span class="action-label">Movement</span>
-      </button> -->
-
       <button type="button" class="btn btn-secondary" (click)="toggleChecksPanel()" [class.active]="showChecksPanel()"
         title="Manage Check Definitions">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -33,7 +20,7 @@
       </button>
 
       <button type="button" class="btn btn-secondary" (click)="togglePriorityPanel()"
-        [class.active]="showPriorityPanel()" title="Manage Priority Stages">
+        [class.active]="showPriorityPanel()" title="Manage Priority Tasks">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <circle cx="12" cy="12" r="10"></circle>
           <path d="m4.93 4.93 4.24 4.24"></path>
@@ -42,15 +29,15 @@
           <path d="m9.17 14.83-4.24 4.24"></path>
         </svg>
         <span class="action-label">Priorities</span>
-        <span class="badge">{{ priorityStages().length }}</span>
+        <span class="badge">{{ priorityTasks().length }}</span>
       </button>
 
-      <button type="button" class="btn btn-primary" (click)="openAddLevel()" title="Add a new Level">
+      <button type="button" class="btn btn-primary" (click)="openAddPhase()" title="Add a new Phase">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <line x1="12" y1="5" x2="12" y2="19"></line>
           <line x1="5" y1="12" x2="19" y2="12"></line>
         </svg>
-        <span class="action-label">+ Add Level</span>
+        <span class="action-label">+ Add Phase</span>
       </button>
     </div>
   </header>
@@ -66,9 +53,7 @@
       </svg>
       <span>{{ errorMessage() }}</span>
     </div>
-    <button type="button" class="banner-close" (click)="dismissError()" aria-label="Dismiss error">
-      ✕
-    </button>
+    <button type="button" class="banner-close" (click)="dismissError()" aria-label="Dismiss error">✕</button>
   </div>
   }
 
@@ -83,63 +68,26 @@
   <!-- Main Workspace -->
   @if (roadmap()) {
   <main class="builder-container" [class.movement-collapsed]="!showMovementColumn()">
-    <!-- Roadmap Meta Card -->
-    <!-- <div class="roadmap-meta">
-      @if (editingTarget()?.kind === 'roadmap') {
-      <div class="roadmap-meta-edit-box">
-        <div class="edit-fields-row">
-          <input type="text" class="form-input flex-1" placeholder="Roadmap Title" [value]="inlineEditValue()"
-            (input)="inlineEditValue.set($any($event.target).value)"
-            (keydown)="onInlineKeydown($event, saveEditRoadmap.bind(this))" autofocus />
-          <button type="button" class="btn btn-primary btn-sm" (click)="saveEditRoadmap()">Save</button>
-          <button type="button" class="btn btn-ghost btn-sm" (click)="cancelEdit()">Cancel</button>
-        </div>
-        <textarea class="form-textarea mt-2" placeholder="Roadmap description..." [value]="inlineEditDescription()"
-          (input)="inlineEditDescription.set($any($event.target).value)" rows="2"></textarea>
-        @if (inlineEditError()) {
-        <span class="inline-error">{{ inlineEditError() }}</span>
-        }
-      </div>
-      } @else {
-      <div class="meta-info">
-        <div class="meta-title-row">
-          <h2 class="roadmap-name">{{ roadmap()?.name }}</h2>
-          <button type="button" class="btn-icon sm edit-roadmap-btn" (click)="startEditRoadmap()" title="Edit Roadmap Details">
-            ✎
-          </button>
-        </div>
-        <p class="roadmap-desc">{{ roadmap()?.description || 'Active curriculum structure' }}</p>
-      </div>
-      <div class="meta-stats">
-        <span class="stat-pill">{{ roadmap()?.levels?.length || 0 }} Levels</span>
-      </div>
-      }
-    </div> -->
 
-    <!-- <div class="meta-stats">
-        <span class="stat-pill">{{ roadmap()?.levels?.length || 0 }} Levels</span>
-      </div> -->
-    <!-- Inline Add Level Form -->
-
-    @if (isAddingLevel()) {
+    <!-- Inline Add Phase Form -->
+    @if (isAddingPhase()) {
     <div class="inline-add-card level-add-card">
       <div class="inline-add-header">
-        <h4>Create New Level</h4>
+        <h4>Create New Phase</h4>
       </div>
-
       <div class="inline-add-body">
         <div class="form-row">
-          <input type="text" class="form-input flex-1" placeholder="e.g., LEVEL 1 — White Belt (Rokkyu)"
-            [value]="newLevelName()" (input)="newLevelName.set($any($event.target).value)"
-            (keydown)="onInlineKeydown($event, confirmAddLevel.bind(this))" autofocus />
-          <button type="button" class="btn-resource-toggle" [class.has-link]="!!newLevelLink()"
-            (click)="openResourceModal('newLevel', 'Level Resource Link', newLevelLink())"
-            [title]="newLevelLink() ? 'Resource Link: ' + newLevelLink() : 'Add Resource Link (optional)'">
+          <input type="text" class="form-input flex-1" placeholder="e.g., Phase 1 — White Belt (Rokkyu)"
+            [value]="newPhaseName()" (input)="newPhaseName.set($any($event.target).value)"
+            (keydown)="onInlineKeydown($event, confirmAddPhase.bind(this))" autofocus />
+          <button type="button" class="btn-resource-toggle" [class.has-link]="!!newPhaseLink()"
+            (click)="openResourceModal('newPhase', 'Phase Resource Link', newPhaseLink())"
+            [title]="newPhaseLink() ? 'Resource Link: ' + newPhaseLink() : 'Add Resource Link (optional)'">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
               <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
             </svg>
-            @if (newLevelLink()) {
+            @if (newPhaseLink()) {
             <span class="link-active-indicator"></span>
             <span class="btn-resource-label">Link Set</span>
             } @else {
@@ -147,45 +95,36 @@
             }
           </button>
           <input type="number" class="form-input stage-weight-input" placeholder="Weight" min="0.1" step="1"
-            [value]="newLevelWeight()" (input)="newLevelWeight.set(+$any($event.target).value)"
-            (keydown)="onInlineKeydown($event, confirmAddLevel.bind(this))" title="Level Weight" />
+            [value]="newPhaseWeight()" (input)="newPhaseWeight.set(+$any($event.target).value)"
+            (keydown)="onInlineKeydown($event, confirmAddPhase.bind(this))" title="Phase Weight" />
         </div>
-        @if (newLevelError()) {
-        <span class="field-error">{{ newLevelError() }}</span>
+        @if (newPhaseError()) {
+        <span class="field-error">{{ newPhaseError() }}</span>
         }
       </div>
       <div class="inline-add-actions">
-        <button type="button" class="btn btn-ghost btn-sm" (click)="cancelAddLevel()">
-          Cancel
-        </button>
-        <button type="button" class="btn btn-primary btn-sm" (click)="confirmAddLevel()">
-          Create Level
-        </button>
+        <button type="button" class="btn btn-ghost btn-sm" (click)="cancelAddPhase()">Cancel</button>
+        <button type="button" class="btn btn-primary btn-sm" (click)="confirmAddPhase()">Create Phase</button>
       </div>
     </div>
     }
 
-    <!-- Empty Levels State -->
-    @if (!roadmap()?.levels?.length && !isAddingLevel()) {
+    <!-- Empty Phases State -->
+    @if (!roadmap()?.phases?.length && !isAddingPhase()) {
     <div class="empty-state-card">
       <div class="empty-icon">⛩️</div>
-      <h3>No levels created yet</h3>
-      <p>Start organizing your Aikichun roadmap by creating your first progression level.</p>
-      <button type="button" class="btn btn-primary" (click)="openAddLevel()">
-        + Add First Level
-      </button>
+      <h3>No phases created yet</h3>
+      <p>Start organizing your Aikichun roadmap by creating your first progression phase.</p>
+      <button type="button" class="btn btn-primary" (click)="openAddPhase()">+ Add First Phase</button>
     </div>
     }
 
-    <!-- Four-Section Column Header Bar (Desktop/Tablet) -->
+    <!-- Column Header Bar -->
     <div class="builder-columns-bar">
       @if (showMovementColumn()) {
       <div class="col-header col-movement">
-
         <button type="button" class="btn-col-collapse" (click)="toggleMovementColumn()" title="Hide Movement column"
-          aria-label="Hide Movement column">
-          ✕
-        </button>
+          aria-label="Hide Movement column">✕</button>
         <span>Movement</span>
       </div>
       }
@@ -201,68 +140,55 @@
           <span>Move</span>
         </button>
         }
-        <span>Roadmap Content &amp; Step Configuration</span>
+        <span>Roadmap Content (Phases → Tasks → Subtasks)</span>
       </div>
       <div class="col-header col-actions">Actions</div>
       <div class="col-header col-percentage">Percentage</div>
     </div>
 
-    <!-- Levels List -->
+    <!-- Phases List -->
     <div class="levels-list">
-      @for (level of roadmap()?.levels; track level.id; let levelIdx = $index; let isFirstLevel = $first; let
-      isLastLevel = $last) {
-      <section class="level-card" [class.has-open-menu]="isLevelMenuOpen(level)">
-        <!-- Level Item Row: Movement | Level Content | Actions | Percentage -->
-        <div class="item-row level-item-row" [class.has-open-menu]="openActionMenuKey() === 'level-' + level.id">
-          <!-- Movement Column (Outside Level Card) -->
+      @for (phase of roadmap()?.phases; track phase.id; let phaseIdx = $index; let isFirstPhase = $first; let
+      isLastPhase = $last) {
+      <section class="level-card" [class.has-open-menu]="isPhaseMenuOpen(phase)">
+        <!-- Phase Row -->
+        <div class="item-row level-item-row" [class.has-open-menu]="openActionMenuKey() === 'phase-' + phase.id">
           @if (showMovementColumn()) {
-          <div class="cell-move" [attr.aria-label]="'Movement controls for Level ' + (levelIdx + 1)">
-            <div class="move-control-box level-move-box" title="Move Level {{ levelIdx + 1 }}">
+          <div class="cell-move" [attr.aria-label]="'Movement controls for Phase ' + (phaseIdx + 1)">
+            <div class="move-control-box level-move-box" title="Move Phase {{ phaseIdx + 1 }}">
               <div class="move-btn-group-h">
-                <button type="button" class="btn-move" [disabled]="isFirstLevel" (click)="moveLevelUp(levelIdx)"
-                  title="Move Level {{ levelIdx + 1 }} Up" [attr.aria-label]="'Move Level ' + (levelIdx + 1) + ' Up'">
-                  ▲
-                </button>
-                <button type="button" class="btn-move" [disabled]="isLastLevel" (click)="moveLevelDown(levelIdx)"
-                  title="Move Level {{ levelIdx + 1 }} Down"
-                  [attr.aria-label]="'Move Level ' + (levelIdx + 1) + ' Down'">
-                  ▼
-                </button>
+                <button type="button" class="btn-move" [disabled]="isFirstPhase" (click)="movePhaseUp(phaseIdx)"
+                  title="Move Phase Up">▲</button>
+                <button type="button" class="btn-move" [disabled]="isLastPhase" (click)="movePhaseDown(phaseIdx)"
+                  title="Move Phase Down">▼</button>
               </div>
             </div>
           </div>
           }
 
-          <!-- Content Column: Level Row inside Level Card -->
           <div class="cell-content">
             <div class="level-row"
-              [class.editing]="editingTarget()?.kind === 'level' && editingTarget()?.id === level.id">
-              <!-- Section 2: Content & Config -->
+              [class.editing]="editingTarget()?.kind === 'phase' && editingTarget()?.id === phase.id">
               <div class="sec-content">
-                @if (editingTarget()?.kind === 'level' && editingTarget()?.id === level.id) {
+                @if (editingTarget()?.kind === 'phase' && editingTarget()?.id === phase.id) {
                 <div class="inline-edit-box level-edit-box">
-                  <input type="text" class="inline-input flex-1" placeholder="Level Name" [value]="inlineEditValue()"
+                  <input type="text" class="inline-input flex-1" placeholder="Phase Name" [value]="inlineEditValue()"
                     (input)="inlineEditValue.set($any($event.target).value)"
-                    (keydown)="onInlineKeydown($event, saveEditLevel.bind(this, level))" autofocus />
+                    (keydown)="onInlineKeydown($event, saveEditPhase.bind(this, phase))" autofocus />
                   <button type="button" class="btn-resource-toggle" [class.has-link]="!!inlineEditLink()"
-                    (click)="openResourceModal('editLevel', 'Level Resource Link', inlineEditLink())"
+                    (click)="openResourceModal('editPhase', 'Phase Resource Link', inlineEditLink())"
                     [title]="inlineEditLink() ? 'Resource Link: ' + inlineEditLink() : 'Add Resource Link (optional)'">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                       <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
                       <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
                     </svg>
-                    @if (inlineEditLink()) {
-                    <span class="link-active-indicator"></span>
-                    <span class="btn-resource-label">Link Set</span>
-                    } @else {
-                    <span class="btn-resource-label">+ Link</span>
-                    }
+                    <span class="btn-resource-label">{{ inlineEditLink() ? 'Link Set' : '+ Link' }}</span>
                   </button>
                   <input type="number" class="inline-input stage-weight-input" placeholder="Weight" min="0.1" step="1"
                     [value]="inlineEditWeight()" (input)="inlineEditWeight.set(+$any($event.target).value)"
-                    (keydown)="onInlineKeydown($event, saveEditLevel.bind(this, level))" title="Level Weight" />
-                  <button type="button" class="btn-icon btn-save" (click)="saveEditLevel(level)"
-                    title="Save level">✓</button>
+                    (keydown)="onInlineKeydown($event, saveEditPhase.bind(this, phase))" title="Phase Weight" />
+                  <button type="button" class="btn-icon btn-save" (click)="saveEditPhase(phase)"
+                    title="Save phase">✓</button>
                   <button type="button" class="btn-icon btn-cancel" (click)="cancelEdit()" title="Cancel">✕</button>
                   @if (inlineEditError()) {
                   <span class="inline-error">{{ inlineEditError() }}</span>
@@ -271,18 +197,12 @@
                 } @else {
                 <div class="level-title-wrap">
                   <div class="card-main-info">
-                    <h3 class="level-name">{{ level.name }}</h3>
+                    <h3 class="level-name">{{ phase.name }}</h3>
                   </div>
-                  @if (level.link) {
+                  @if (phase.link) {
                   <div class="card-config-group">
-                    <a [href]="level.link" target="_blank" rel="noopener noreferrer" class="resource-chip"
-                      title="Open resource: {{ level.link }}">
-                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                        stroke-width="2.5">
-                        <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
-                        <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
-                      </svg>
-                      <!-- <span>Resource</span> -->
+                    <a [href]="phase.link" target="_blank" rel="noopener noreferrer" class="resource-chip"
+                      title="Open resource: {{ phase.link }}">
                       <span class="external-icon">↗</span>
                     </a>
                   </div>
@@ -293,82 +213,56 @@
             </div>
           </div>
 
-          <!-- Actions Column (Outside Level Card) -->
-          <div class="cell-actions" [attr.aria-label]="'Actions for Level ' + (levelIdx + 1)"
-            (mousedown)="$event.stopPropagation()" (pointerdown)="$event.stopPropagation()">
+          <div class="cell-actions" (mousedown)="$event.stopPropagation()" (pointerdown)="$event.stopPropagation()">
             <div class="action-control-box level-actions-box action-menu-container">
               <button type="button" class="btn-action-menu-trigger"
-                [class.active]="openActionMenuKey() === 'level-' + level.id"
-                [attr.aria-expanded]="openActionMenuKey() === 'level-' + level.id" aria-haspopup="menu"
-                (click)="toggleActionMenu('level-' + level.id, $event)" title="Level actions"
-                [attr.aria-label]="'Actions menu for ' + level.name">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                [class.active]="openActionMenuKey() === 'phase-' + phase.id"
+                [attr.aria-expanded]="openActionMenuKey() === 'phase-' + phase.id" aria-haspopup="menu"
+                (click)="toggleActionMenu('phase-' + phase.id, $event)" title="Phase actions">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <circle cx="12" cy="12" r="1.25"></circle>
                   <circle cx="12" cy="5" r="1.25"></circle>
                   <circle cx="12" cy="19" r="1.25"></circle>
                 </svg>
               </button>
 
-              @if (openActionMenuKey() === 'level-' + level.id) {
-              <div class="action-dropdown-menu" role="menu" [attr.aria-label]="'Actions for ' + level.name">
+              @if (openActionMenuKey() === 'phase-' + phase.id) {
+              <div class="action-dropdown-menu" role="menu">
                 <button type="button" class="action-menu-item" role="menuitem"
-                  (click)="closeActionMenu(); startEditLevel(level)">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path
-                      d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z">
-                    </path>
-                    <path d="m15 5 4 4"></path>
-                  </svg>
-                  <span>Edit</span>
+                  (click)="closeActionMenu(); startEditPhase(phase)">
+                  <span>Edit Phase</span>
                 </button>
                 <button type="button" class="action-menu-item action-menu-item-danger" role="menuitem"
-                  (click)="closeActionMenu(); deleteLevel(level.id)">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M3 6h18"></path>
-                    <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path>
-                    <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path>
-                    <line x1="10" x2="10" y1="11" y2="17"></line>
-                    <line x1="14" x2="14" y1="11" y2="17"></line>
-                  </svg>
-                  <span>Delete</span>
+                  (click)="closeActionMenu(); deletePhase(phase.id)">
+                  <span>Delete Phase</span>
                 </button>
                 <div class="action-menu-divider" role="separator"></div>
                 <button type="button" class="action-menu-item action-menu-item-add" role="menuitem"
-                  (click)="closeActionMenu(); openAddStage(level.id)">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M5 12h14"></path>
-                    <path d="M12 5v14"></path>
-                  </svg>
-                  <span>Add Step</span>
+                  (click)="closeActionMenu(); openAddTaskDialog(phase.id)">
+                  <span>+ Add Task</span>
                 </button>
               </div>
               }
             </div>
           </div>
 
-          <!-- Percentage Column (Outside Level Card) -->
-          <div class="cell-pct" [attr.aria-label]="'Percentage controls for Level ' + (levelIdx + 1)">
-            <div class="pct-control-box level-pct-box" title="Level {{ levelIdx + 1 }} Weight &amp; Percentage">
-              <span class="pct-value level-pct">{{ levelWeightPercent(level) }}%</span>
+          <div class="cell-pct">
+            <div class="pct-control-box level-pct-box" title="Phase {{ phaseIdx + 1 }} Weight & Percentage">
+              <span class="pct-value level-pct">{{ phaseWeightPercent(phase) }}%</span>
               <div class="weight-control" (mousedown)="$event.stopPropagation()"
                 (pointerdown)="$event.stopPropagation()">
-                @if (editingWeightLevelId() === level.id) {
-                <input type="number" class="weight-quick-input" [class.has-error]="!!inlineLevelWeightError()" min="0.1"
-                  step="1" [value]="inlineLevelWeightValue()" (input)="onLevelWeightInput($any($event.target).value)"
-                  (keydown)="onWeightKeydown($event, saveLevelWeight.bind(this, level), cancelEditLevelWeight.bind(this))"
-                  (blur)="saveLevelWeight(level)" [attr.aria-label]="'Edit Level ' + (levelIdx + 1) + ' weight'" />
-                @if (inlineLevelWeightError()) {
-                <span class="inline-error weight-error">{{ inlineLevelWeightError() }}</span>
+                @if (editingWeightPhaseId() === phase.id) {
+                <input type="number" class="weight-quick-input" [class.has-error]="!!inlinePhaseWeightError()" min="0.1"
+                  step="1" [value]="inlinePhaseWeightValue()" (input)="onPhaseWeightInput($any($event.target).value)"
+                  (keydown)="onWeightKeydown($event, savePhaseWeight.bind(this, phase), cancelEditPhaseWeight.bind(this))"
+                  (blur)="savePhaseWeight(phase)" />
+                @if (inlinePhaseWeightError()) {
+                <span class="inline-error weight-error">{{ inlinePhaseWeightError() }}</span>
                 }
                 } @else {
-                <button type="button" class="weight-chip clickable" (click)="startEditLevelWeight(level)"
-                  title="Level Weight: {{ level.weight ?? 10 }}. Click to edit weight"
-                  [attr.aria-label]="'Level Weight ' + (level.weight ?? 10) + ', click to edit'">
-                  {{ level.weight ?? 10 }}
+                <button type="button" class="weight-chip clickable" (click)="startEditPhaseWeight(phase)"
+                  title="Phase Weight: {{ phase.weight }}. Click to edit">
+                  {{ phase.weight }}
                 </button>
                 }
               </div>
@@ -376,201 +270,138 @@
           </div>
         </div>
 
-        <!-- Steps (Stages) Drop List inside Level Card -->
-        <div class="stages-container" cdkDropList [id]="'level-steps-' + level.id" [cdkDropListData]="level.stages"
-          [cdkDropListConnectedTo]="allLevelDropListIds()" (cdkDropListDropped)="onStepDrop($event, level)">
+        <!-- Tasks Drop List inside Phase -->
+        <div class="stages-container" cdkDropList [id]="'phase-tasks-' + phase.id" [cdkDropListData]="phase.tasks"
+          [cdkDropListConnectedTo]="allPhaseDropListIds()" (cdkDropListDropped)="onTaskDrop($event, phase)">
 
-          @for (stage of level.stages; track stage.id; let stageIdx = $index; let isFirstStage = $first; let isLastStage
-          = $last) {
-          <div class="stage-card" [class.simplified-stage]="isSimplifiedStage(stage)"
-            [class.has-open-menu]="isStageMenuOpen(stage)" cdkDrag [cdkDragData]="stage">
-            <!-- Stage Drag Placeholder -->
+          @for (task of phase.tasks; track task.id; let taskIdx = $index; let isFirstTask = $first; let isLastTask =
+          $last) {
+          <div class="stage-card" [class.simplified-stage]="isSimplifiedTask(task)"
+            [class.has-open-menu]="isTaskMenuOpen(task)" [style.opacity]="task.active ? 1 : 0.55" cdkDrag
+            [cdkDragData]="task">
             <div class="stage-drag-placeholder" *cdkDragPlaceholder></div>
 
-            @if (!isSimplifiedStage(stage)) {
-            <!-- Stage Item Row: Movement | Stage Content | Actions | Percentage -->
-            <div class="item-row stage-item-row" [class.has-open-menu]="openActionMenuKey() === 'stage-' + stage.id">
-              <!-- Movement Column (Outside Stage Card) -->
+            @if (!isSimplifiedTask(task)) {
+            <!-- Task Row -->
+            <div class="item-row stage-item-row" [class.has-open-menu]="openActionMenuKey() === 'task-' + task.id">
               @if (showMovementColumn()) {
-              <div class="cell-move" [attr.aria-label]="'Movement controls for Stage ' + (stageIdx + 1)">
-                <div class="move-control-box stage-move-box" title="Move Stage {{ stageIdx + 1 }}">
+              <div class="cell-move">
+                <div class="move-control-box stage-move-box" title="Move Task {{ taskIdx + 1 }}">
                   <div class="move-btn-group-h">
-                    <button type="button" class="btn-move sm" [disabled]="isFirstStage"
-                      (click)="moveStageUp(level, stageIdx)" title="Move Stage {{ stageIdx + 1 }} Up"
-                      [attr.aria-label]="'Move Stage ' + (stageIdx + 1) + ' Up'">
-                      ▲
-                    </button>
-                    <button type="button" class="btn-move sm" [disabled]="isLastStage"
-                      (click)="moveStageDown(level, stageIdx)" title="Move Stage {{ stageIdx + 1 }} Down"
-                      [attr.aria-label]="'Move Stage ' + (stageIdx + 1) + ' Down'">
-                      ▼
-                    </button>
+                    <button type="button" class="btn-move sm" [disabled]="isFirstTask"
+                      (click)="moveTaskUp(phase, taskIdx)" title="Move Task Up">▲</button>
+                    <button type="button" class="btn-move sm" [disabled]="isLastTask"
+                      (click)="moveTaskDown(phase, taskIdx)" title="Move Task Down">▼</button>
                   </div>
                 </div>
               </div>
               }
 
-              <!-- Content Column: Stage Row inside Stage Card -->
               <div class="cell-content">
-                <div class="stage-row"
-                  [class.editing]="editingTarget()?.kind === 'stage' && editingTarget()?.id === stage.id">
-                  <!-- Section 2: Content & Step Config -->
+                <div class="stage-row">
                   <div class="sec-content">
-                    @if (editingTarget()?.kind === 'stage' && editingTarget()?.id === stage.id) {
-                    <div class="inline-edit-box stage-edit-box">
-                      <input type="text" class="inline-input stage-code-input" placeholder="Code"
-                        [value]="inlineEditCode()" (input)="inlineEditCode.set($any($event.target).value)"
-                        (keydown)="onInlineKeydown($event, saveEditStage.bind(this, stage))" />
-                      <input type="text" class="inline-input flex-1" placeholder="Stage Name"
-                        [value]="inlineEditValue()" (input)="inlineEditValue.set($any($event.target).value)"
-                        (keydown)="onInlineKeydown($event, saveEditStage.bind(this, stage))" autofocus />
-                      <button type="button" class="btn-resource-toggle" [class.has-link]="!!inlineEditLink()"
-                        (click)="openResourceModal('editStage', 'Stage Resource Link', inlineEditLink())"
-                        [title]="inlineEditLink() ? 'Resource Link: ' + inlineEditLink() : 'Add Resource Link (optional)'">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                          stroke-width="2">
-                          <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
-                          <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
-                        </svg>
-                        @if (inlineEditLink()) {
-                        <span class="link-active-indicator"></span>
-                        <span class="btn-resource-label">Link Set</span>
-                        } @else {
-                        <span class="btn-resource-label">+ Link</span>
-                        }
-                      </button>
-                      <input type="number" class="inline-input stage-weight-input" placeholder="Weight" min="1"
-                        [value]="inlineEditWeight()" (input)="inlineEditWeight.set(+$any($event.target).value)"
-                        (keydown)="onInlineKeydown($event, saveEditStage.bind(this, stage))" />
-                      <button type="button" class="btn-icon btn-save" (click)="saveEditStage(stage)"
-                        title="Save stage">✓</button>
-                      <button type="button" class="btn-icon btn-cancel" (click)="cancelEdit()" title="Cancel">✕</button>
-                      @if (inlineEditError()) {
-                      <span class="inline-error">{{ inlineEditError() }}</span>
-                      }
-                    </div>
-                    } @else {
                     <div class="stage-info-row">
                       <div class="card-main-info">
-                        @if (stage.code) {
-                        <span class="stage-code-badge">{{ stage.code }}</span>
+                        @if (task.code) {
+                        <span class="stage-code-badge">{{ task.code }}</span>
                         }
-                        <h4 class="stage-name" [class.unnamed-step]="!stage.name">
-                          {{ stage.name || 'Unnamed Stage' }}
+                        <h4 class="stage-name" [class.unnamed-step]="!task.name">
+                          {{ task.name || 'Unnamed Task' }}
                         </h4>
+                        @if (!task.active) {
+                        <span class="stage-code-badge"
+                          style="background: rgba(239,68,68,0.15); color: #ef4444;">Inactive</span>
+                        }
                       </div>
+
                       <div class="card-config-group">
-                        @if (stage.link) {
-                        <a [href]="stage.link" target="_blank" rel="noopener noreferrer" class="resource-chip sm"
-                          title="Open stage resource: {{ stage.link }}">
-                          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                            stroke-width="2.5">
-                            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
-                            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
-                          </svg>
-                          <!-- <span>Resource</span> -->
+                        @if (task.link) {
+                        <a [href]="task.link" target="_blank" rel="noopener noreferrer" class="resource-chip sm"
+                          title="Open task resource: {{ task.link }}">
                           <span class="external-icon">↗</span>
                         </a>
                         }
-                        <!-- Priority Selector Chip inside Stage Content -->
+                        @if (!task.isContainer && task.checks && task.checks.length > 0) {
+                        <span class="task-checks-badge" [title]="task.checks.length + ' leaf checks configured'">
+                          ✓ {{ task.checks.length }}
+                        </span>
+                        }
                         <div class="priority-selector-wrapper">
-                          @if (stage.priorityStage) {
+                          @if (task.priorityTask) {
                           <span class="priority-dot"
-                            [style.background-color]="getPriorityColor(stage.priorityStage)"></span>
+                            [style.background-color]="getPriorityColor(task.priorityTask)"></span>
                           }
-                          <select class="priority-select" [ngModel]="stage.priorityStage?.id ?? null"
-                            (ngModelChange)="onPriorityStageChange(stage, $event)" title="Assign Priority Stage">
+                          <select class="priority-select" [ngModel]="task.priorityTask?.id ?? null"
+                            (ngModelChange)="onPriorityTaskChange(task, $event)" title="Assign Priority Tag">
                             <option [ngValue]="null">No Priority</option>
-                            @for (p of priorityStages(); track p.id) {
+                            @for (p of priorityTasks(); track p.id) {
                             <option [ngValue]="p.id">{{ p.name }}</option>
                             }
                           </select>
                         </div>
                       </div>
                     </div>
-                    }
                   </div>
                 </div>
               </div>
 
-              <!-- Actions Column (Outside Stage Card) -->
-              <div class="cell-actions" [attr.aria-label]="'Actions for Step ' + (stageIdx + 1)"
-                (mousedown)="$event.stopPropagation()" (pointerdown)="$event.stopPropagation()">
+              <div class="cell-actions" (mousedown)="$event.stopPropagation()" (pointerdown)="$event.stopPropagation()">
                 <div class="action-control-box stage-actions-box action-menu-container">
                   <button type="button" class="btn-action-menu-trigger sm"
-                    [class.active]="openActionMenuKey() === 'stage-' + stage.id"
-                    [attr.aria-expanded]="openActionMenuKey() === 'stage-' + stage.id" aria-haspopup="menu"
-                    (click)="toggleActionMenu('stage-' + stage.id, $event)" title="Step actions"
-                    [attr.aria-label]="'Actions menu for ' + (stage.name || 'Step ' + (stageIdx + 1))">
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                      stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    [class.active]="openActionMenuKey() === 'task-' + task.id"
+                    [attr.aria-expanded]="openActionMenuKey() === 'task-' + task.id" aria-haspopup="menu"
+                    (click)="toggleActionMenu('task-' + task.id, $event)" title="Task actions">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                       <circle cx="12" cy="12" r="1.25"></circle>
                       <circle cx="12" cy="5" r="1.25"></circle>
                       <circle cx="12" cy="19" r="1.25"></circle>
                     </svg>
                   </button>
 
-                  @if (openActionMenuKey() === 'stage-' + stage.id) {
-                  <div class="action-dropdown-menu" role="menu"
-                    [attr.aria-label]="'Actions for ' + (stage.name || 'Step ' + (stageIdx + 1))">
+                  @if (openActionMenuKey() === 'task-' + task.id) {
+                  <div class="action-dropdown-menu" role="menu">
                     <button type="button" class="action-menu-item" role="menuitem"
-                      (click)="closeActionMenu(); startEditStage(stage)">
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path
-                          d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z">
-                        </path>
-                        <path d="m15 5 4 4"></path>
-                      </svg>
-                      <span>Edit</span>
+                      (click)="closeActionMenu(); openEditTaskDialog(task)">
+                      <span>Edit Task</span>
+                    </button>
+                    <button type="button" class="action-menu-item" role="menuitem"
+                      (click)="closeActionMenu(); toggleTaskActive(task)">
+                      <span>{{ task.active ? 'Deactivate Task' : 'Reactivate Task' }}</span>
                     </button>
                     <button type="button" class="action-menu-item action-menu-item-danger" role="menuitem"
-                      (click)="closeActionMenu(); deleteStage(stage.id)">
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M3 6h18"></path>
-                        <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path>
-                        <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path>
-                        <line x1="10" x2="10" y1="11" y2="17"></line>
-                        <line x1="14" x2="14" y1="11" y2="17"></line>
-                      </svg>
-                      <span>Delete</span>
+                      (click)="closeActionMenu(); deleteTask(task.id)">
+                      <span>Delete Task</span>
                     </button>
                     <div class="action-menu-divider" role="separator"></div>
                     <button type="button" class="action-menu-item action-menu-item-add" role="menuitem"
-                      (click)="closeActionMenu(); openAddTaskDialog(stage.id)">
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M5 12h14"></path>
-                        <path d="M12 5v14"></path>
-                      </svg>
-                      <span>Add Task</span>
+                      [disabled]="!canAddSubtask(task)"
+                      [title]="canAddSubtask(task) ? 'Add a Subtask' : 'Remove task-level checks before adding subtasks'"
+                      (click)="closeActionMenu(); openAddSubtaskDialog(task)">
+                      <span>+ Add Subtask</span>
                     </button>
                   </div>
                   }
                 </div>
               </div>
 
-              <!-- Percentage Column (Outside Stage Card) -->
-              <div class="cell-pct" [attr.aria-label]="'Percentage controls for Stage ' + (stageIdx + 1)">
-                <div class="pct-control-box stage-pct-box" title="Stage {{ stageIdx + 1 }} Weight &amp; Percentage">
-                  <span class="pct-value stage-pct">{{ stageWeightPercent(stage, level) }}%</span>
+              <div class="cell-pct">
+                <div class="pct-control-box stage-pct-box" title="Task {{ taskIdx + 1 }} Weight & Percentage">
+                  <span class="pct-value stage-pct">{{ taskWeightPercent(task, phase) }}%</span>
                   <div class="weight-control" (mousedown)="$event.stopPropagation()"
                     (pointerdown)="$event.stopPropagation()">
-                    @if (editingWeightStageId() === stage.id) {
-                    <input type="number" class="weight-quick-input" [class.has-error]="!!inlineStageWeightError()"
-                      min="0.1" step="0.5" [value]="inlineStageWeightValue()"
-                      (input)="onStageWeightInput($any($event.target).value)"
-                      (keydown)="onWeightKeydown($event, saveStageWeight.bind(this, stage), cancelEditStageWeight.bind(this))"
-                      (blur)="saveStageWeight(stage)" [attr.aria-label]="'Edit Stage ' + (stageIdx + 1) + ' weight'" />
-                    @if (inlineStageWeightError()) {
-                    <span class="inline-error weight-error">{{ inlineStageWeightError() }}</span>
+                    @if (editingWeightTaskId() === task.id) {
+                    <input type="number" class="weight-quick-input" [class.has-error]="!!inlineTaskWeightError()"
+                      min="0.1" step="0.5" [value]="inlineTaskWeightValue()"
+                      (input)="onTaskWeightInput($any($event.target).value)"
+                      (keydown)="onWeightKeydown($event, saveTaskWeight.bind(this, task), cancelEditTaskWeight.bind(this))"
+                      (blur)="saveTaskWeight(task)" />
+                    @if (inlineTaskWeightError()) {
+                    <span class="inline-error weight-error">{{ inlineTaskWeightError() }}</span>
                     }
                     } @else {
-                    <button type="button" class="weight-chip clickable" (click)="startEditStageWeight(stage)"
-                      title="Stage Weight: {{ stage.weight }}. Click to edit weight"
-                      [attr.aria-label]="'Stage Weight ' + stage.weight + ', click to edit'">
-                      {{ stage.weight }}
+                    <button type="button" class="weight-chip clickable" (click)="startEditTaskWeight(task)"
+                      title="Task Weight: {{ task.weight }}. Click to edit">
+                      {{ task.weight }}
                     </button>
                     }
                   </div>
@@ -579,124 +410,112 @@
             </div>
             }
 
-            <!-- Steps (Tasks) inside Stage Card -->
+            <!-- Subtasks inside Task -->
             <div class="stage-tasks">
-              @if (!stage.tasks.length) {
+              @if (!task.subtasks.length) {
               <div class="item-row stage-helper-row">
                 <div class="cell-content">
-                  <div class="empty-tasks-row" cdkDropList [id]="'stage-tasks-' + stage.id"
-                    [cdkDropListData]="stage.tasks" [cdkDropListConnectedTo]="allStageDropListIds()"
-                    (cdkDropListDropped)="onTaskDrop($event, stage)">
-                    <span class="empty-tasks-text">No tasks yet. Drop tasks here.</span>
+                  <div class="empty-tasks-row" cdkDropList [id]="'task-subtasks-' + task.id"
+                    [cdkDropListData]="task.subtasks" [cdkDropListConnectedTo]="allTaskDropListIds()"
+                    [cdkDropListEnterPredicate]="canDropSubtaskIntoTask(task)"
+                    (cdkDropListDropped)="onSubtaskDrop($event, task)">
+                    @if (task.checks && task.checks.length > 0) {
+                    <span class="empty-tasks-text">Leaf task ({{ task.checks.length }} check{{ task.checks.length === 1
+                      ? '' : 's' }} assigned directly). Remove checks to convert into a container task.</span>
+                    } @else {
+                    <span class="empty-tasks-text">Leaf task (no checks yet). Edit to add checks, or add/drop subtasks
+                      here.</span>
+                    }
                   </div>
                 </div>
               </div>
               } @else {
-              <div class="tasks-table" cdkDropList [id]="'stage-tasks-' + stage.id" [cdkDropListData]="stage.tasks"
-                [cdkDropListConnectedTo]="allStageDropListIds()" (cdkDropListDropped)="onTaskDrop($event, stage)">
+              <div class="tasks-table" cdkDropList [id]="'task-subtasks-' + task.id" [cdkDropListData]="task.subtasks"
+                [cdkDropListConnectedTo]="allTaskDropListIds()"
+                [cdkDropListEnterPredicate]="canDropSubtaskIntoTask(task)"
+                (cdkDropListDropped)="onSubtaskDrop($event, task)">
 
-                @for (st of stage.tasks; track st.id; let taskIdx = $index; let isFirstTask = $first; let isLastTask =
+                @for (sub of task.subtasks; track sub.id; let subIdx = $index; let isFirstSub = $first; let isLastSub =
                 $last) {
-                <div class="task-card" [class.main-task-row]="st.isMain"
-                  [class.has-open-menu]="openActionMenuKey() === 'task-' + st.id" cdkDrag [cdkDragData]="st"
-                  [cdkDragDisabled]="isSimplifiedStage(stage)">
-                  <!-- Task Drag Placeholder -->
+                <div class="task-card" [class.main-task-row]="sub.isMain"
+                  [class.has-open-menu]="openActionMenuKey() === 'subtask-' + sub.id"
+                  [style.opacity]="sub.active ? 1 : 0.55" cdkDrag [cdkDragData]="sub"
+                  [cdkDragDisabled]="isSimplifiedTask(task)">
                   <div class="task-drag-placeholder" *cdkDragPlaceholder></div>
 
-                  <!-- Task Item Row: Movement | Task Content | Actions | Percentage -->
-                  <div class="item-row task-item-row" [class.has-open-menu]="openActionMenuKey() === 'task-' + st.id">
-                    <!-- Movement Column (Outside Task Card) -->
+                  <div class="item-row task-item-row"
+                    [class.has-open-menu]="openActionMenuKey() === 'subtask-' + sub.id">
                     @if (showMovementColumn()) {
-                    <div class="cell-move"
-                      [attr.aria-label]="'Movement controls for Step ' + (isSimplifiedStage(stage) ? (stageIdx + 1) : (taskIdx + 1))">
-                      <div class="move-control-box task-move-box" [class.main-task]="st.isMain"
-                        [title]="'Move Step ' + (isSimplifiedStage(stage) ? (stageIdx + 1) : (taskIdx + 1))">
+                    <div class="cell-move">
+                      <div class="move-control-box task-move-box" [class.main-task]="sub.isMain">
                         <div class="move-btn-group-h">
-                          @if (isSimplifiedStage(stage)) {
-                          <button type="button" class="btn-move sm" [disabled]="isFirstStage"
-                            (click)="moveStageUp(level, stageIdx)" title="Move Stage {{ stageIdx + 1 }} Up"
-                            [attr.aria-label]="'Move Stage ' + (stageIdx + 1) + ' Up'">
-                            ▲
-                          </button>
-                          <button type="button" class="btn-move sm" [disabled]="isLastStage"
-                            (click)="moveStageDown(level, stageIdx)" title="Move Stage {{ stageIdx + 1 }} Down"
-                            [attr.aria-label]="'Move Stage ' + (stageIdx + 1) + ' Down'">
-                            ▼
-                          </button>
+                          @if (isSimplifiedTask(task)) {
+                          <button type="button" class="btn-move sm" [disabled]="isFirstTask"
+                            (click)="moveTaskUp(phase, taskIdx)">▲</button>
+                          <button type="button" class="btn-move sm" [disabled]="isLastTask"
+                            (click)="moveTaskDown(phase, taskIdx)">▼</button>
                           } @else {
-                          <button type="button" class="btn-move xs" [disabled]="isFirstTask"
-                            (click)="moveTaskUp(stage, taskIdx)" title="Move Step {{ taskIdx + 1 }} Up"
-                            [attr.aria-label]="'Move Step ' + (taskIdx + 1) + ' Up'">
-                            ▲
-                          </button>
-                          <button type="button" class="btn-move xs" [disabled]="isLastTask"
-                            (click)="moveTaskDown(stage, taskIdx)" title="Move Step {{ taskIdx + 1 }} Down"
-                            [attr.aria-label]="'Move Step ' + (taskIdx + 1) + ' Down'">
-                            ▼
-                          </button>
+                          <button type="button" class="btn-move xs" [disabled]="isFirstSub"
+                            (click)="moveSubtaskUp(task, subIdx)">▲</button>
+                          <button type="button" class="btn-move xs" [disabled]="isLastSub"
+                            (click)="moveSubtaskDown(task, subIdx)">▼</button>
                           }
                         </div>
                       </div>
                     </div>
                     }
 
-                    <!-- Content Column: Task Row inside Task Card -->
                     <div class="cell-content">
                       <div class="task-row">
-                        <!-- Section 2: Content & Step Config -->
                         <div class="sec-content task-content">
                           <div class="task-title-group">
                             <div class="card-main-info">
-                              @if (st.isMain) {
-                              <button type="button" class="main-badge" (click)="toggleMainTask(stage.id, st)"
-                                title="Main milestone step (click to unset)">
-                                MAIN
-                              </button>
+                              @if (sub.isMain) {
+                              <button type="button" class="main-badge" (click)="toggleMainSubtask(task.id, sub)"
+                                title="Main milestone subtask (click to unset)">MAIN</button>
                               } @else {
-                              <button type="button" class="star-btn" (click)="toggleMainTask(stage.id, st)"
-                                title="Set as main milestone step">
-                                ★
-                              </button>
+                              <button type="button" class="star-btn" (click)="toggleMainSubtask(task.id, sub)"
+                                title="Set as main milestone subtask">★</button>
                               }
 
-                              @if (isSimplifiedStage(stage) && stage.code) {
-                              <span class="stage-code-badge">{{ stage.code }}</span>
+                              @if (isSimplifiedTask(task) && task.code) {
+                              <span class="stage-code-badge">{{ task.code }}</span>
                               }
 
-                              <span class="task-title">{{ st.task.title }}</span>
+                              <span class="task-title">{{ sub.title }}</span>
+
+                              @if (!sub.active) {
+                              <span class="stage-code-badge"
+                                style="background: rgba(239,68,68,0.15); color: #ef4444;">Inactive</span>
+                              }
                             </div>
 
-                            @if (st.task.link || (st.task.checks && st.task.checks.length > 0) || isSimplifiedStage(stage)) {
+                            @if (sub.link || (sub.checks && sub.checks.length > 0) || isSimplifiedTask(task)) {
                             <div class="card-config-group">
-                              @if (st.task.link || (isSimplifiedStage(stage) && stage.link)) {
-                              <a [href]="st.task.link || stage.link" target="_blank" rel="noopener noreferrer"
-                                class="resource-chip xs" title="Open step resource: {{ st.task.link || stage.link }}">
-                                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                  stroke-width="2.5">
-                                  <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
-                                  <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
-                                </svg>
+                              @if (sub.link || (isSimplifiedTask(task) && task.link)) {
+                              <a [href]="sub.link || task.link" target="_blank" rel="noopener noreferrer"
+                                class="resource-chip xs">
                                 <span class="external-icon">↗</span>
                               </a>
                               }
 
-                              @if (st.task.checks && st.task.checks.length > 0) {
-                              <span class="task-checks-badge" [title]="st.task.checks.length + ' checks configured'">
-                                ✓ {{ st.task.checks.length }}
+                              @if (sub.checks && sub.checks.length > 0) {
+                              <span class="task-checks-badge" [title]="sub.checks.length + ' checks configured'">
+                                ✓ {{ sub.checks.length }}
                               </span>
                               }
 
-                              @if (isSimplifiedStage(stage)) {
+                              @if (isSimplifiedTask(task)) {
                               <div class="priority-selector-wrapper" (mousedown)="$event.stopPropagation()"
                                 (pointerdown)="$event.stopPropagation()">
-                                @if (stage.priorityStage) {
+                                @if (task.priorityTask) {
                                 <span class="priority-dot"
-                                  [style.background-color]="getPriorityColor(stage.priorityStage)"></span>
+                                  [style.background-color]="getPriorityColor(task.priorityTask)"></span>
                                 }
-                                <select class="priority-select" [ngModel]="stage.priorityStage?.id ?? null"
-                                  (ngModelChange)="onPriorityStageChange(stage, $event)" title="Assign Priority Stage">
+                                <select class="priority-select" [ngModel]="task.priorityTask?.id ?? null"
+                                  (ngModelChange)="onPriorityTaskChange(task, $event)" title="Assign Priority Tag">
                                   <option [ngValue]="null">No Priority</option>
-                                  @for (p of priorityStages(); track p.id) {
+                                  @for (p of priorityTasks(); track p.id) {
                                   <option [ngValue]="p.id">{{ p.name }}</option>
                                   }
                                 </select>
@@ -709,82 +528,48 @@
                       </div>
                     </div>
 
-                    <!-- Actions Column (Outside Task Card) -->
-                    <div class="cell-actions" [attr.aria-label]="'Actions for Task ' + (taskIdx + 1)"
-                      (mousedown)="$event.stopPropagation()" (pointerdown)="$event.stopPropagation()">
+                    <div class="cell-actions" (mousedown)="$event.stopPropagation()"
+                      (pointerdown)="$event.stopPropagation()">
                       <div class="action-control-box task-actions-box action-menu-container">
                         <button type="button" class="btn-action-menu-trigger xs"
-                          [class.active]="openActionMenuKey() === 'task-' + st.id"
-                          [attr.aria-expanded]="openActionMenuKey() === 'task-' + st.id" aria-haspopup="menu"
-                          (click)="toggleActionMenu('task-' + st.id, $event)" title="Task actions"
-                          [attr.aria-label]="'Actions menu for ' + st.task.title">
+                          [class.active]="openActionMenuKey() === 'subtask-' + sub.id"
+                          [attr.aria-expanded]="openActionMenuKey() === 'subtask-' + sub.id" aria-haspopup="menu"
+                          (click)="toggleActionMenu('subtask-' + sub.id, $event)" title="Subtask actions">
                           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            stroke-width="2">
                             <circle cx="12" cy="12" r="1.25"></circle>
                             <circle cx="12" cy="5" r="1.25"></circle>
                             <circle cx="12" cy="19" r="1.25"></circle>
                           </svg>
                         </button>
 
-                        @if (openActionMenuKey() === 'task-' + st.id) {
-                        <div class="action-dropdown-menu" role="menu"
-                          [attr.aria-label]="'Actions for ' + st.task.title">
+                        @if (openActionMenuKey() === 'subtask-' + sub.id) {
+                        <div class="action-dropdown-menu" role="menu">
                           <button type="button" class="action-menu-item" role="menuitem"
-                            (click)="closeActionMenu(); openEditTaskDialog(st, stage.id)">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                              stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                              <path
-                                d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z">
-                              </path>
-                              <path d="m15 5 4 4"></path>
-                            </svg>
-                            <span>Edit</span>
+                            (click)="closeActionMenu(); openEditSubtaskDialog(sub, task.id)">
+                            <span>Edit Subtask</span>
+                          </button>
+                          <button type="button" class="action-menu-item" role="menuitem"
+                            (click)="closeActionMenu(); toggleSubtaskActive(sub)">
+                            <span>{{ sub.active ? 'Deactivate' : 'Reactivate' }}</span>
                           </button>
                           <button type="button" class="action-menu-item action-menu-item-danger" role="menuitem"
-                            (click)="closeActionMenu(); removeTask(stage.id, st.task.id)">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                              stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                              <path d="M3 6h18"></path>
-                              <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path>
-                              <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path>
-                              <line x1="10" x2="10" y1="11" y2="17"></line>
-                              <line x1="14" x2="14" y1="11" y2="17"></line>
-                            </svg>
-                            <span>Delete</span>
+                            (click)="closeActionMenu(); deleteSubtask(task.id, sub.id)">
+                            <span>Delete Subtask</span>
                           </button>
-                          @if (isSimplifiedStage(stage)) {
+                          @if (isSimplifiedTask(task)) {
                           <div class="action-menu-divider" role="separator"></div>
                           <button type="button" class="action-menu-item action-menu-item-add" role="menuitem"
-                            (click)="closeActionMenu(); openAddTaskDialog(stage.id)">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                              stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                              <path d="M5 12h14"></path>
-                              <path d="M12 5v14"></path>
-                            </svg>
-                            <span>Add Task</span>
+                            (click)="closeActionMenu(); openAddSubtaskDialog(task)">
+                            <span>+ Add Subtask</span>
                           </button>
                           <button type="button" class="action-menu-item" role="menuitem"
-                            (click)="closeActionMenu(); startEditStage(stage)">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                              stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                              <path
-                                d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z">
-                              </path>
-                              <path d="m15 5 4 4"></path>
-                            </svg>
-                            <span>Edit Stage</span>
+                            (click)="closeActionMenu(); openEditTaskDialog(task)">
+                            <span>Edit Parent Task</span>
                           </button>
                           <button type="button" class="action-menu-item action-menu-item-danger" role="menuitem"
-                            (click)="closeActionMenu(); deleteStage(stage.id)">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                              stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                              <path d="M3 6h18"></path>
-                              <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path>
-                              <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path>
-                              <line x1="10" x2="10" y1="11" y2="17"></line>
-                              <line x1="14" x2="14" y1="11" y2="17"></line>
-                            </svg>
-                            <span>Delete Stage</span>
+                            (click)="closeActionMenu(); deleteTask(task.id)">
+                            <span>Delete Parent Task</span>
                           </button>
                           }
                         </div>
@@ -792,55 +577,44 @@
                       </div>
                     </div>
 
-                    <!-- Percentage Column (Outside Task Card) -->
-                    <div class="cell-pct"
-                      [attr.aria-label]="'Percentage controls for Step ' + (isSimplifiedStage(stage) ? (stageIdx + 1) : (taskIdx + 1))">
-                      @if (isSimplifiedStage(stage)) {
-                      <div class="pct-control-box stage-pct-box" [class.main-task]="st.isMain"
-                        title="Stage {{ stageIdx + 1 }} Weight &amp; Percentage">
-                        <span class="pct-value stage-pct">{{ stageWeightPercent(stage, level) }}%</span>
+                    <div class="cell-pct">
+                      @if (isSimplifiedTask(task)) {
+                      <div class="pct-control-box stage-pct-box" [class.main-task]="sub.isMain">
+                        <span class="pct-value stage-pct">{{ taskWeightPercent(task, phase) }}%</span>
                         <div class="weight-control" (mousedown)="$event.stopPropagation()"
                           (pointerdown)="$event.stopPropagation()">
-                          @if (editingWeightStageId() === stage.id) {
-                          <input type="number" class="weight-quick-input" [class.has-error]="!!inlineStageWeightError()"
-                            min="0.1" step="0.5" [value]="inlineStageWeightValue()"
-                            (input)="onStageWeightInput($any($event.target).value)"
-                            (keydown)="onWeightKeydown($event, saveStageWeight.bind(this, stage), cancelEditStageWeight.bind(this))"
-                            (blur)="saveStageWeight(stage)"
-                            [attr.aria-label]="'Edit Stage ' + (stageIdx + 1) + ' weight'" />
-                          @if (inlineStageWeightError()) {
-                          <span class="inline-error weight-error">{{ inlineStageWeightError() }}</span>
-                          }
+                          @if (editingWeightTaskId() === task.id) {
+                          <input type="number" class="weight-quick-input" [class.has-error]="!!inlineTaskWeightError()"
+                            min="0.1" step="0.5" [value]="inlineTaskWeightValue()"
+                            (input)="onTaskWeightInput($any($event.target).value)"
+                            (keydown)="onWeightKeydown($event, saveTaskWeight.bind(this, task), cancelEditTaskWeight.bind(this))"
+                            (blur)="saveTaskWeight(task)" />
                           } @else {
-                          <button type="button" class="weight-chip clickable" (click)="startEditStageWeight(stage)"
-                            title="Stage Weight: {{ stage.weight }}. Click to edit weight"
-                            [attr.aria-label]="'Stage Weight ' + stage.weight + ', click to edit'">
-                            {{ stage.weight }}
+                          <button type="button" class="weight-chip clickable" (click)="startEditTaskWeight(task)">
+                            {{ task.weight }}
                           </button>
                           }
                         </div>
                       </div>
                       } @else {
-                      <div class="pct-control-box task-pct-box" [class.main-task]="st.isMain"
-                        title="Step {{ taskIdx + 1 }} Weight &amp; Percentage">
-                        <span class="pct-value task-pct">{{ taskWeightPercent(st, stage) }}%</span>
+                      <div class="pct-control-box task-pct-box" [class.main-task]="sub.isMain">
+                        <span class="pct-value task-pct">{{ subtaskWeightPercent(sub, task) }}%</span>
                         <div class="weight-control" (mousedown)="$event.stopPropagation()"
                           (pointerdown)="$event.stopPropagation()">
-                          @if (editingWeightTaskId() === getTaskEditKey(st)) {
-                          <input type="number" class="weight-quick-input" [class.has-error]="!!inlineTaskWeightError()"
-                            min="0.01" step="0.5" [value]="inlineTaskWeightValue()"
-                            (input)="onTaskWeightInput($any($event.target).value)"
-                            (keydown)="onWeightKeydown($event, saveTaskWeight.bind(this, stage.id, st), cancelEditTaskWeight.bind(this))"
-                            (blur)="saveTaskWeight(stage.id, st)"
-                            [attr.aria-label]="'Edit Step ' + (taskIdx + 1) + ' weight'" />
-                          @if (inlineTaskWeightError()) {
-                          <span class="inline-error weight-error">{{ inlineTaskWeightError() }}</span>
+                          @if (editingWeightSubtaskId() === sub.id) {
+                          <input type="number" class="weight-quick-input"
+                            [class.has-error]="!!inlineSubtaskWeightError()" min="0.01" step="0.5"
+                            [value]="inlineSubtaskWeightValue()"
+                            (input)="onSubtaskWeightInput($any($event.target).value)"
+                            (keydown)="onWeightKeydown($event, saveSubtaskWeight.bind(this, sub), cancelEditSubtaskWeight.bind(this))"
+                            (blur)="saveSubtaskWeight(sub)" />
+                          @if (inlineSubtaskWeightError()) {
+                          <span class="inline-error weight-error">{{ inlineSubtaskWeightError() }}</span>
                           }
                           } @else {
-                          <button type="button" class="weight-chip clickable" (click)="startEditTaskWeight(st)"
-                            title="Subweight: {{ st.task.weight ?? 1 }}. Click to edit weight"
-                            [attr.aria-label]="'Step Weight ' + (st.task.weight ?? 1) + ', click to edit'">
-                            {{ st.task.weight ?? 1 }}
+                          <button type="button" class="weight-chip clickable" (click)="startEditSubtaskWeight(sub)"
+                            title="Subtask Weight: {{ sub.weight }}. Click to edit">
+                            {{ sub.weight }}
                           </button>
                           }
                         </div>
@@ -855,52 +629,6 @@
             </div>
           </div>
           }
-
-          <!-- Inline Add Stage Form -->
-          @if (addingStageLevelId() === level.id) {
-          <div class="item-row stages-helper-row">
-            <div class="cell-content">
-              <div class="inline-add-card stage-add-card">
-                <div class="inline-add-row">
-                  <input type="text" class="form-input stage-code-input" placeholder="Code (e.g. S-01)"
-                    [value]="newStageCode()" (input)="newStageCode.set($any($event.target).value)"
-                    (keydown)="onInlineKeydown($event, confirmAddStage.bind(this, level.id))" />
-                  <input type="text" class="form-input flex-1" placeholder="Step Name (optional)"
-                    [value]="newStageName()" (input)="newStageName.set($any($event.target).value)"
-                    (keydown)="onInlineKeydown($event, confirmAddStage.bind(this, level.id))" autofocus />
-                  <button type="button" class="btn-resource-toggle" [class.has-link]="!!newStageLink()"
-                    (click)="openResourceModal('newStage', 'Step Resource Link', newStageLink())"
-                    [title]="newStageLink() ? 'Resource Link: ' + newStageLink() : 'Add Resource Link (optional)'">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
-                      <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
-                    </svg>
-                    @if (newStageLink()) {
-                    <span class="link-active-indicator"></span>
-                    <span class="btn-resource-label">Link Set</span>
-                    } @else {
-                    <span class="btn-resource-label">+ Link</span>
-                    }
-                  </button>
-                  <input type="number" class="form-input stage-weight-input" placeholder="Weight" min="1"
-                    [value]="newStageWeight()" (input)="newStageWeight.set(+$any($event.target).value)"
-                    (keydown)="onInlineKeydown($event, confirmAddStage.bind(this, level.id))" />
-                </div>
-                @if (newStageError()) {
-                <span class="field-error">{{ newStageError() }}</span>
-                }
-                <div class="inline-add-actions">
-                  <button type="button" class="btn btn-ghost btn-sm" (click)="cancelAddStage()">
-                    Cancel
-                  </button>
-                  <button type="button" class="btn btn-primary btn-sm" (click)="confirmAddStage(level.id)">
-                    Add Step
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-          }
         </div>
       </section>
       }
@@ -908,36 +636,31 @@
   </main>
   }
 
-  <!-- Mobile Sticky Add Level Bar -->
+  <!-- Mobile Sticky Add Phase Bar -->
   <div class="add-level-sticky-bar">
-    <button type="button" class="btn btn-primary full-width" (click)="openAddLevel()">
-      + Add Level
-    </button>
+    <button type="button" class="btn btn-primary full-width" (click)="openAddPhase()">+ Add Phase</button>
   </div>
 
-  <!-- Priority Stages Slide-out Panel -->
+  <!-- Priority Tasks Slide-out Panel -->
   @if (showPriorityPanel()) {
   <div class="priority-drawer-backdrop" (click)="closePriorityPanel()">
     <div class="priority-drawer" (click)="$event.stopPropagation()">
       <div class="drawer-header">
         <div class="drawer-title-group">
-          <h3>Priority Stages</h3>
-          <p>Reusable stage classification tags and color codes</p>
+          <h3>Priority Tasks</h3>
+          <p>Reusable task classification tags and color codes</p>
         </div>
-        <button type="button" class="btn-icon" (click)="closePriorityPanel()" aria-label="Close panel">
-          ✕
-        </button>
+        <button type="button" class="btn-icon" (click)="closePriorityPanel()" aria-label="Close panel">✕</button>
       </div>
 
       <div class="drawer-body">
-        <!-- List of existing priorities -->
         <div class="priorities-list">
-          @if (!priorityStages().length) {
+          @if (!priorityTasks().length) {
           <div class="empty-list-note">No priority tags created yet.</div>
           } @else {
-          @for (p of priorityStages(); track p.id) {
+          @for (p of priorityTasks(); track p.id) {
           <div class="priority-item">
-            @if (editingTarget()?.kind === 'priorityStage' && editingTarget()?.id === p.id) {
+            @if (editingTarget()?.kind === 'priorityTask' && editingTarget()?.id === p.id) {
             <div class="inline-edit-priority">
               <div class="priority-edit-row">
                 <input type="color" class="color-input" [value]="inlineEditColor()"
@@ -966,12 +689,9 @@
               }
             </div>
             <div class="priority-item-actions">
-              <button type="button" class="btn-icon sm" (click)="startEditPriority(p)" title="Edit">
-                ✎
-              </button>
-              <button type="button" class="btn-icon sm btn-danger" (click)="deletePriority(p.id)" title="Delete">
-                ✕
-              </button>
+              <button type="button" class="btn-icon sm" (click)="startEditPriority(p)" title="Edit">✎</button>
+              <button type="button" class="btn-icon sm btn-danger" (click)="deletePriority(p.id)"
+                title="Delete">✕</button>
             </div>
             }
           </div>
@@ -979,9 +699,8 @@
           }
         </div>
 
-        <!-- Add new Priority Stage form -->
         <div class="add-priority-section">
-          <h4 class="section-title">Add New Priority Stage</h4>
+          <h4 class="section-title">Add New Priority Tag</h4>
           <div class="add-priority-form">
             <div class="add-priority-row">
               <input type="color" class="color-input" [value]="newPriorityColor()"
@@ -994,9 +713,7 @@
               [value]="newPriorityDesc()" (input)="newPriorityDesc.set($any($event.target).value)" rows="2"></textarea>
             <div class="add-priority-actions mt-2">
               <button type="button" class="btn btn-primary btn-sm" (click)="confirmAddPriority()"
-                [disabled]="!newPriorityName().trim()">
-                + Add Priority Tag
-              </button>
+                [disabled]="!newPriorityName().trim()">+ Add Priority Tag</button>
             </div>
           </div>
           @if (newPriorityError()) {
@@ -1015,15 +732,12 @@
       <div class="drawer-header">
         <div class="drawer-title-group">
           <h3>Check Definitions</h3>
-          <p>Reusable criteria for tasks (e.g., Form, Accuracy, Speed)</p>
+          <p>Reusable evaluation criteria for tasks and subtasks</p>
         </div>
-        <button type="button" class="btn-icon" (click)="closeChecksPanel()" aria-label="Close panel">
-          ✕
-        </button>
+        <button type="button" class="btn-icon" (click)="closeChecksPanel()" aria-label="Close panel">✕</button>
       </div>
 
       <div class="drawer-body">
-        <!-- List of existing check definitions -->
         <div class="priorities-list">
           @if (!checkDefinitions().length) {
           <div class="empty-list-note">No check definitions created yet.</div>
@@ -1036,9 +750,9 @@
                 <input type="text" class="inline-input flex-1" placeholder="Check name" [value]="editCheckName()"
                   (input)="editCheckName.set($any($event.target).value)"
                   (keydown)="onInlineKeydown($event, saveEditCheck.bind(this))" autofocus />
-                <button type="button" class="btn-icon btn-save" (click)="saveEditCheck()" [disabled]="isUpdatingCheck()"
-                  title="Save">✓</button>
-                <button type="button" class="btn-icon btn-cancel" (click)="cancelEditCheck()" title="Cancel">✕</button>
+                <button type="button" class="btn-icon btn-save" (click)="saveEditCheck()"
+                  [disabled]="isUpdatingCheck()">✓</button>
+                <button type="button" class="btn-icon btn-cancel" (click)="cancelEditCheck()">✕</button>
               </div>
               <textarea class="form-textarea mt-2" placeholder="Description / criteria (optional)..."
                 [value]="editCheckDesc()" (input)="editCheckDesc.set($any($event.target).value)" rows="2"></textarea>
@@ -1052,7 +766,7 @@
                 <span class="check-icon-chip">✓</span>
                 <span class="priority-name">{{ c.name }}</span>
                 @if (c.assignedTaskCount !== undefined && c.assignedTaskCount > 0) {
-                <span class="usage-count-badge">{{ c.assignedTaskCount }} tasks</span>
+                <span class="usage-count-badge">{{ c.assignedTaskCount }} assigned</span>
                 }
               </div>
               @if (c.description) {
@@ -1060,13 +774,9 @@
               }
             </div>
             <div class="priority-item-actions">
-              <button type="button" class="btn-icon sm" (click)="startEditCheck(c)" title="Edit">
-                ✎
-              </button>
+              <button type="button" class="btn-icon sm" (click)="startEditCheck(c)" title="Edit">✎</button>
               <button type="button" class="btn-icon sm btn-danger" (click)="deleteCheck(c.id)"
-                [disabled]="isDeletingCheckId() === c.id" title="Delete">
-                ✕
-              </button>
+                [disabled]="isDeletingCheckId() === c.id" title="Delete">✕</button>
             </div>
             }
           </div>
@@ -1074,7 +784,6 @@
           }
         </div>
 
-        <!-- Add new Check Definition form -->
         <div class="add-priority-section">
           <h4 class="section-title">Add New Check Definition</h4>
           <div class="add-priority-form">
@@ -1087,12 +796,7 @@
               [value]="newCheckDesc()" (input)="newCheckDesc.set($any($event.target).value)" rows="2"></textarea>
             <div class="add-priority-actions mt-2">
               <button type="button" class="btn btn-primary btn-sm" (click)="confirmAddCheck()"
-                [disabled]="!newCheckName().trim() || isSavingCheck()">
-                @if (isSavingCheck()) {
-                <span class="spinner-xs"></span>
-                }
-                + Add Check Definition
-              </button>
+                [disabled]="!newCheckName().trim() || isSavingCheck()">+ Add Check Definition</button>
             </div>
           </div>
           @if (newCheckError()) {
@@ -1104,18 +808,12 @@
   </div>
   }
 
-  <!-- Resource Link Modal / Popup -->
+  <!-- Resource Link Modal -->
   @if (resourceModalTarget()) {
   <div class="resource-modal-backdrop" (click)="closeResourceModal()">
     <div class="resource-modal-card" (click)="$event.stopPropagation()">
       <div class="resource-modal-header">
         <div class="resource-modal-title-group">
-          <div class="resource-modal-icon">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
-              <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
-            </svg>
-          </div>
           <div>
             <h4 class="resource-modal-title">{{ resourceModalTarget()?.title || 'Resource Link' }}</h4>
             <p class="resource-modal-subtitle">Add or edit reference documentation, video, or URL</p>
@@ -1130,36 +828,23 @@
             [value]="resourceModalUrl()" (input)="resourceModalUrl.set($any($event.target).value)"
             (keydown.enter)="saveResourceModal()" autofocus />
         </div>
-        @if (resourceModalUrl()) {
-        <div class="resource-preview-row">
-          <span class="resource-preview-label">Active Link:</span>
-          <a [href]="resourceModalUrl()" target="_blank" rel="noopener noreferrer" class="resource-preview-link">
-            {{ resourceModalUrl() }} ↗
-          </a>
-        </div>
-        }
       </div>
       <div class="resource-modal-footer">
         <div>
           @if (resourceModalUrl()) {
-          <button type="button" class="btn btn-ghost btn-sm btn-danger" (click)="clearResourceModal()">
-            Remove Link
-          </button>
+          <button type="button" class="btn btn-ghost btn-sm btn-danger" (click)="clearResourceModal()">Remove
+            Link</button>
           }
         </div>
         <div class="modal-action-group">
-          <button type="button" class="btn btn-ghost btn-sm" (click)="closeResourceModal()">
-            Cancel
-          </button>
-          <button type="button" class="btn btn-primary btn-sm" (click)="saveResourceModal()">
-            Save Link
-          </button>
+          <button type="button" class="btn btn-ghost btn-sm" (click)="closeResourceModal()">Cancel</button>
+          <button type="button" class="btn btn-primary btn-sm" (click)="saveResourceModal()">Save Link</button>
         </div>
       </div>
     </div>
   </div>
   }
 
-  <!-- Task Form Dialog -->
+  <!-- Unified Task & Subtask Form Dialog -->
   <app-task-form-dialog [mode]="dialogMode()" (closed)="dialogMode.set(null)" />
 </div>

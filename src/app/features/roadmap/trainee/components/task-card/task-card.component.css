@@ -1,0 +1,536 @@
+﻿.step-card {
+  background: #23362B;
+  border: 1px solid #384D3F;
+  border-left: 3.5px solid #7A8952;
+  border-radius: 10px;
+  overflow: hidden;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25);
+}
+
+.step-card.step-completed {
+  border-left-color: #84B067;
+}
+
+.step-card:hover {
+  border-color: #475941;
+  border-left-color: #88905D;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+
+.step-card.step-expanded {
+  border-color: #475941;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+
+.step-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.9rem 1.15rem;
+  cursor: pointer;
+  user-select: none;
+  gap: 0.75rem;
+}
+
+.step-secondary-cluster {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-shrink: 0;
+  max-width: 45%;
+  order: -1;
+}
+
+.step-primary-cluster {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex: 1;
+  min-width: 0;
+  justify-content: flex-end;
+  text-align: right;
+}
+
+.step-right-content {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-shrink: 0;
+}
+
+.step-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  min-height: 28px;
+  border-radius: 6px;
+  background: #17251D;
+  border: 1px solid #384B3E;
+  color: #A7B2AA;
+  cursor: pointer;
+  line-height: 1;
+  text-decoration: none;
+  transition: all 0.15s ease;
+  flex-shrink: 0;
+}
+
+button.step-icon-btn:hover,
+a.step-icon-btn:hover {
+  background: #2E4236;
+  color: #F4F7F4;
+  border-color: #D6CC8F;
+}
+
+.step-secondary-cluster app-priority-chip {
+  flex-shrink: 0;
+}
+
+.step-secondary-cluster:empty {
+  display: none;
+}
+
+.step-code-badge {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.15rem 0.45rem;
+  background: #17251D;
+  border: 1px solid #3E5445;
+  border-radius: 4px;
+  color: #D6CC8F;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.step-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #F4F7F4;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.step-chevron {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #A7B2AA;
+  transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1), color 0.15s ease;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  background: #17251D;
+  border: 1px solid #2E4236;
+}
+
+.step-card-header:hover .step-chevron {
+  color: #F4F7F4;
+  border-color: #3E5445;
+}
+
+.step-chevron.rotated {
+  transform: rotate(180deg);
+  color: #D6CC8F;
+  border-color: rgba(214, 204, 143, 0.35);
+}
+
+/* Accordion Dropdown */
+.step-dropdown {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+  background: rgba(16, 26, 20, 0.45);
+  border-top: 1px solid #2E4236;
+}
+
+.step-dropdown.open {
+  grid-template-rows: 1fr;
+}
+
+.step-dropdown-inner {
+  overflow: hidden;
+}
+
+.step-tasks-list {
+  padding: 0.85rem 1.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.step-empty-tasks {
+  padding: 1.5rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  color: #A7B2AA;
+}
+
+.empty-icon-svg {
+  color: #88905D;
+}
+
+.empty-text {
+  margin: 0;
+  font-size: 0.82rem;
+}
+
+:is(button, a, [tabindex]):focus-visible {
+  outline: none;
+  border-color: #D6CC8F;
+  box-shadow: 0 0 0 2px rgba(214, 204, 143, 0.25);
+}
+
+/* Compact clusters on narrow screens */
+@media (max-width: 480px) {
+  .step-card-header {
+    padding: 0.65rem 0.75rem;
+    gap: 0.5rem;
+  }
+
+  .step-secondary-cluster {
+    gap: 0.25rem;
+    max-width: 50%;
+  }
+
+  .step-icon-btn {
+    width: 26px;
+    height: 26px;
+    min-width: 26px;
+    min-height: 26px;
+  }
+
+  .step-code-badge {
+    font-size: 0.65rem;
+    padding: 0.1rem 0.35rem;
+  }
+
+  .step-title {
+    font-size: 0.88rem;
+  }
+
+  .step-tasks-list {
+    padding: 0.65rem 0.75rem;
+    gap: 0.45rem;
+  }
+}
+
+
+/* Leaf Task Check-Row Styles */
+.task-row-container {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding: 0.8rem 1rem;
+  background: #17251D;
+  border: 1px solid #2B3E32;
+  border-radius: 8px;
+  transition: all 0.2s ease;
+  position: relative;
+}
+
+.task-row-container:hover {
+  background: #1B2C22;
+  border-color: #3E5445;
+}
+
+.task-row-container.is-main-task {
+  border-left: 3.5px solid #D6CC8F;
+  background: rgba(214, 204, 143, 0.06);
+}
+
+.task-row-container.is-completed {
+  border-left: 3.5px solid #84B067;
+}
+
+.task-row-container.is-completed.is-main-task .main-star-icon {
+  color: #84B067;
+}
+
+.task-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+}
+
+.task-secondary-cluster {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-shrink: 0;
+  max-width: 55%;
+  order: -1;
+}
+
+.task-primary-cluster {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex: 1;
+  min-width: 0;
+  justify-content: flex-end;
+  text-align: right;
+  cursor: pointer;
+}
+
+.task-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  min-width: 26px;
+  min-height: 26px;
+  border-radius: 6px;
+  background: #203127;
+  border: 1px solid #384B3E;
+  color: #A7B2AA;
+  cursor: pointer;
+  line-height: 1;
+  text-decoration: none;
+  transition: all 0.15s ease;
+  flex-shrink: 0;
+}
+
+button.task-icon-btn:hover,
+a.task-icon-btn:hover {
+  background: #2E4236;
+  color: #F4F7F4;
+  border-color: #D6CC8F;
+}
+
+.task-secondary-cluster app-priority-chip {
+  flex-shrink: 0;
+}
+
+.task-secondary-cluster:empty {
+  display: none;
+}
+
+.main-star-icon {
+  color: #D6CC8F;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  flex-shrink: 0;
+  filter: drop-shadow(0 0 4px rgba(214, 204, 143, 0.35));
+}
+
+.task-title {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: #F4F7F4;
+  line-height: 1.4;
+  transition: color 0.15s ease;
+  overflow-wrap: anywhere;
+}
+
+.task-primary-cluster:hover .task-title {
+  color: #D6CC8F;
+}
+
+.task-code-badge {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 0.12rem 0.4rem;
+  background: #101A14;
+  border: 1px solid #384B3E;
+  border-radius: 4px;
+  color: #D6CC8F;
+  flex-shrink: 0;
+}
+
+.task-step-code-badge {
+  background: #1D2E25;
+  border-color: #3E5445;
+  color: #A7B2AA;
+}
+
+.task-step-percentage-badge {
+  font-size: 0.68rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: #A7B2AA;
+  background: #203127;
+  padding: 0.18rem 0.45rem;
+  border-radius: 4px;
+  border: 1px solid #384B3E;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* Dynamic Checks Grid */
+.task-checks-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 2px;
+}
+
+.check-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.38rem 0.75rem;
+  background: #1D2E25;
+  border: 1px solid #384B3E;
+  border-radius: 6px;
+  color: #A7B2AA;
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  min-height: 34px;
+  user-select: none;
+}
+
+.check-pill:hover:not(:disabled) {
+  background: #24372C;
+  border-color: #88905D;
+  color: #F4F7F4;
+}
+
+.check-pill:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.check-box-icon {
+  width: 17px;
+  height: 17px;
+  border-radius: 4px;
+  border: 1.5px solid #475941;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.18s ease;
+  background: #101A14;
+  flex-shrink: 0;
+}
+
+.check-svg {
+  width: 11px;
+  height: 11px;
+  stroke: #F4F7F4;
+  animation: checkPop 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+@keyframes checkPop {
+  0% { transform: scale(0); }
+  70% { transform: scale(1.2); }
+  100% { transform: scale(1); }
+}
+
+.check-pill.check-pill-completed {
+  background: rgba(132, 176, 103, 0.14);
+  border-color: rgba(132, 176, 103, 0.4);
+  color: #F4F7F4;
+}
+
+.check-pill.check-pill-completed .check-box-icon {
+  background: #6B7F46;
+  border-color: #84B067;
+}
+
+.zero-check-row {
+  padding: 2px 0;
+}
+
+.zero-check-alert {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.76rem;
+  font-weight: 500;
+  color: #E5B558;
+  background: rgba(229, 181, 88, 0.12);
+  padding: 0.25rem 0.6rem;
+  border-radius: 5px;
+  border: 1px solid rgba(229, 181, 88, 0.35);
+}
+
+/* Progress Footer (Temporarily hidden â€” preserved for compatibility) */
+.task-progress-footer {
+  display: none;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 4px;
+}
+
+.task-progress-track {
+  flex: 1;
+  height: 5px;
+  background: #101A14;
+  border-radius: 9999px;
+  overflow: hidden;
+}
+
+.task-progress-fill {
+  height: 100%;
+  background: #6B7F46;
+  border-radius: 9999px;
+  transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.task-progress-stats {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.7rem;
+  color: #A7B2AA;
+  white-space: nowrap;
+}
+
+:is(button, a):focus-visible {
+  outline: none;
+  border-color: #D6CC8F;
+  box-shadow: 0 0 0 2px rgba(214, 204, 143, 0.25);
+}
+
+/* Compact clusters on narrow screens */
+@media (max-width: 480px) {
+  .task-row-container {
+    padding: 0.65rem 0.75rem;
+    gap: 0.5rem;
+  }
+
+  .task-header-row {
+    gap: 0.5rem;
+  }
+
+  .task-secondary-cluster {
+    gap: 0.25rem;
+    max-width: 50%;
+  }
+
+  .task-icon-btn {
+    width: 24px;
+    height: 24px;
+    min-width: 24px;
+    min-height: 24px;
+  }
+
+  .task-title {
+    font-size: 0.8rem;
+  }
+
+  .task-step-percentage-badge {
+    font-size: 0.6rem;
+    padding: 0.12rem 0.35rem;
+  }
+
+  .task-code-badge {
+    font-size: 0.62rem;
+    padding: 0.1rem 0.3rem;
+  }
+}
+

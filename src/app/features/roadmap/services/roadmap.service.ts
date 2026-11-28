@@ -5,18 +5,19 @@ import { environment } from '../../../../environments/environment';
 import {
   Roadmap,
   RoadmapRequest,
-  PriorityStage,
-  Level,
-  RoadmapStage,
-  StageTask,
-  LevelRequest,
-  LevelReorderItem,
-  PriorityStageRequest,
-  StageRequest,
-  StageReorderItem,
-  StageTaskPlacement,
-  StageTaskMoveRequest,
-  StageTaskReorderItem
+  PriorityTask,
+  PriorityTaskRequest,
+  Phase,
+  PhaseRequest,
+  PhaseReorderItem,
+  Task,
+  TaskRequest,
+  TaskReorderItem,
+  Subtask,
+  SubtaskCreateRequest,
+  SubtaskUpdateRequest,
+  SubtaskMoveRequest,
+  SubtaskReorderItem
 } from '../models/roadmap.models';
 
 @Injectable({
@@ -28,20 +29,20 @@ export class RoadmapService {
 
   // Reactive state
   roadmap = signal<Roadmap | null>(null);
-  priorityStages = signal<PriorityStage[]>([]);
+  priorityTasks = signal<PriorityTask[]>([]);
   isLoading = signal<boolean>(false);
   error = signal<string | null>(null);
 
-  private errorTimeout: any = null;
+  private errorTimeout: ReturnType<typeof setTimeout> | null = null;
 
-  setError(err: unknown) {
+  setError(err: unknown): void {
     let msg = 'An unexpected error occurred';
     if (err instanceof HttpErrorResponse) {
       msg = err.error?.message || err.message || `Server error (${err.status})`;
     } else if (typeof err === 'string') {
       msg = err;
-    } else if (err && typeof (err as any).message === 'string') {
-      msg = (err as any).message;
+    } else if (err && typeof (err as { message?: unknown }).message === 'string') {
+      msg = (err as { message: string }).message;
     }
     this.error.set(msg);
 
@@ -54,7 +55,7 @@ export class RoadmapService {
     }, 5000);
   }
 
-  clearError() {
+  clearError(): void {
     if (this.errorTimeout) {
       clearTimeout(this.errorTimeout);
       this.errorTimeout = null;
@@ -62,7 +63,8 @@ export class RoadmapService {
     this.error.set(null);
   }
 
-  // Reads
+  // --- Roadmap ---
+
   loadRoadmap(): void {
     this.isLoading.set(true);
     this.http.get<Roadmap>(`${this.base}/roadmap?includeInactive=true`)
@@ -75,14 +77,17 @@ export class RoadmapService {
       )
       .subscribe({
         next: (data) => {
-          if (data && data.levels) {
-            data.levels = data.levels.map(level => ({
-              ...level,
-              stages: (level.stages || []).map(stage => ({
-                ...stage,
-                tasks: (stage.tasks || []).map(st => ({
-                  ...st,
-                  isMain: Boolean(st.isMain ?? (st as any).main ?? false)
+          if (data && data.phases) {
+            data.phases = data.phases.map(phase => ({
+              ...phase,
+              tasks: (phase.tasks || []).map(task => ({
+                ...task,
+                isContainer: Boolean(task.isContainer ?? ((task.subtasks?.length ?? 0) > 0)),
+                checks: task.checks || [],
+                subtasks: (task.subtasks || []).map(sub => ({
+                  ...sub,
+                  isMain: Boolean(sub.isMain ?? (sub as unknown as { main?: boolean }).main ?? false),
+                  checks: sub.checks || []
                 }))
               }))
             }));
@@ -98,7 +103,13 @@ export class RoadmapService {
       tap((updated) => {
         const current = this.roadmap();
         if (current) {
-          this.roadmap.set({ ...current, name: updated.name, description: updated.description, isActive: updated.isActive });
+          this.roadmap.set({
+            ...current,
+            name: updated.name,
+            description: updated.description,
+            isActive: updated.isActive,
+            accessMode: updated.accessMode ?? current.accessMode
+          });
         } else {
           this.roadmap.set(updated);
         }
@@ -110,8 +121,10 @@ export class RoadmapService {
     );
   }
 
-  loadPriorityStages(): void {
-    this.http.get<PriorityStage[]>(`${this.base}/priority-stages`)
+  // --- Priority Tasks ---
+
+  loadPriorityTasks(): void {
+    this.http.get<PriorityTask[]>(`${this.base}/priority-tasks`)
       .pipe(
         catchError(err => {
           this.setError(err);
@@ -119,19 +132,34 @@ export class RoadmapService {
         })
       )
       .subscribe({
-        next: (stages) => this.priorityStages.set(stages),
+        next: (list) => this.priorityTasks.set(list),
         error: () => {}
       });
   }
 
-  // Levels
-  createLevel(req: LevelRequest): Observable<Level> {
-    return this.http.post<Level>(`${this.base}/levels`, req).pipe(
-      tap((newLevel) => {
+  createPriorityTask(req: PriorityTaskRequest): Observable<PriorityTask> {
+    return this.http.post<PriorityTask>(`${this.base}/priority-tasks`, req).pipe(
+      tap((created) => this.priorityTasks.update(list => [...list, created])),
+      catchError(err => {
+        this.setError(err);
+        return throwError(() => err);
+      })
+    );
+  }
+
+  updatePriorityTask(id: number, req: PriorityTaskRequest): Observable<PriorityTask> {
+    return this.http.put<PriorityTask>(`${this.base}/priority-tasks/${id}`, req).pipe(
+      tap((updated) => {
+        this.priorityTasks.update(list => list.map(item => item.id === id ? updated : item));
         const current = this.roadmap();
         if (current) {
-          const levels = [...current.levels, { ...newLevel, stages: newLevel.stages || [] }];
-          this.roadmap.set({ ...current, levels });
+          const updatedPhases = current.phases.map(phase => ({
+            ...phase,
+            tasks: phase.tasks.map(task =>
+              task.priorityTask?.id === id ? { ...task, priorityTask: updated } : task
+            )
+          }));
+          this.roadmap.set({ ...current, phases: updatedPhases });
         }
       }),
       catchError(err => {
@@ -141,13 +169,57 @@ export class RoadmapService {
     );
   }
 
-  updateLevel(id: number, req: LevelRequest): Observable<Level> {
-    return this.http.put<Level>(`${this.base}/levels/${id}`, req).pipe(
+  deletePriorityTask(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.base}/priority-tasks/${id}`).pipe(
+      tap(() => {
+        this.priorityTasks.update(list => list.filter(item => item.id !== id));
+        const current = this.roadmap();
+        if (current) {
+          const updatedPhases = current.phases.map(phase => ({
+            ...phase,
+            tasks: phase.tasks.map(task =>
+              task.priorityTask?.id === id ? { ...task, priorityTask: null } : task
+            )
+          }));
+          this.roadmap.set({ ...current, phases: updatedPhases });
+        }
+      }),
+      catchError(err => {
+        this.setError(err);
+        return throwError(() => err);
+      })
+    );
+  }
+
+  // --- Phases ---
+
+  createPhase(req: PhaseRequest): Observable<Phase> {
+    return this.http.post<Phase>(`${this.base}/phases`, req).pipe(
+      tap((newPhase) => {
+        const current = this.roadmap();
+        if (current) {
+          const phases = [...current.phases, { ...newPhase, tasks: newPhase.tasks || [] }];
+          this.roadmap.set({ ...current, phases });
+        }
+      }),
+      catchError(err => {
+        this.setError(err);
+        return throwError(() => err);
+      })
+    );
+  }
+
+  updatePhase(id: number, req: PhaseRequest): Observable<Phase> {
+    return this.http.put<Phase>(`${this.base}/phases/${id}`, req).pipe(
       tap((updated) => {
         const current = this.roadmap();
         if (current) {
-          const levels = current.levels.map(lvl => lvl.id === id ? { ...lvl, name: updated.name, link: updated.link, position: updated.position, weight: updated.weight } : lvl);
-          this.roadmap.set({ ...current, levels });
+          const phases = current.phases.map(ph =>
+            ph.id === id
+              ? { ...ph, name: updated.name, description: updated.description, link: updated.link, position: updated.position, weight: updated.weight }
+              : ph
+          );
+          this.roadmap.set({ ...current, phases });
         }
       }),
       catchError(err => {
@@ -157,13 +229,13 @@ export class RoadmapService {
     );
   }
 
-  updateLevelWeight(id: number, weight: number): Observable<Level> {
-    return this.http.put<Level>(`${this.base}/levels/${id}/weight?weight=${weight}`, {}).pipe(
+  updatePhaseWeight(id: number, weight: number): Observable<Phase> {
+    return this.http.patch<Phase>(`${this.base}/phases/${id}/weight`, { weight }).pipe(
       tap((updated) => {
         const current = this.roadmap();
         if (current) {
-          const levels = current.levels.map(lvl => lvl.id === id ? { ...lvl, weight: updated.weight } : lvl);
-          this.roadmap.set({ ...current, levels });
+          const phases = current.phases.map(ph => ph.id === id ? { ...ph, weight: updated.weight } : ph);
+          this.roadmap.set({ ...current, phases });
         }
       }),
       catchError(err => {
@@ -173,25 +245,13 @@ export class RoadmapService {
     );
   }
 
-  toggleTaskCheck(traineeId: number, taskId: number, checkDefinitionId: number, completed: boolean): Observable<void> {
-    return this.http.put<void>(
-      `${environment.apiUrl}/trainee/${traineeId}/tasks/${taskId}/checks/${checkDefinitionId}`,
-      { completed }
-    ).pipe(
-      catchError(err => {
-        this.setError(err);
-        return throwError(() => err);
-      })
-    );
-  }
-
-  deleteLevel(id: number): Observable<void> {
-    return this.http.delete<void>(`${this.base}/levels/${id}`).pipe(
+  deletePhase(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.base}/phases/${id}`).pipe(
       tap(() => {
         const current = this.roadmap();
         if (current) {
-          const levels = current.levels.filter(lvl => lvl.id !== id);
-          this.roadmap.set({ ...current, levels });
+          const phases = current.phases.filter(ph => ph.id !== id);
+          this.roadmap.set({ ...current, phases });
         }
       }),
       catchError(err => {
@@ -201,8 +261,8 @@ export class RoadmapService {
     );
   }
 
-  reorderLevels(items: LevelReorderItem[]): Observable<Level[]> {
-    return this.http.put<Level[]>(`${this.base}/levels/reorder`, items).pipe(
+  reorderPhases(items: PhaseReorderItem[]): Observable<Phase[]> {
+    return this.http.put<Phase[]>(`${this.base}/phases/reorder`, items).pipe(
       catchError(err => {
         this.setError(err);
         return throwError(() => err);
@@ -210,11 +270,24 @@ export class RoadmapService {
     );
   }
 
-  // Priority Stages
-  createPriorityStage(req: PriorityStageRequest): Observable<PriorityStage> {
-    return this.http.post<PriorityStage>(`${this.base}/priority-stages`, req).pipe(
-      tap((created) => {
-        this.priorityStages.update(list => [...list, created]);
+  // --- Tasks ---
+
+  createTask(req: TaskRequest): Observable<Task> {
+    return this.http.post<Task>(`${this.base}/tasks`, req).pipe(
+      tap((newTask) => {
+        const current = this.roadmap();
+        if (current) {
+          const normalized: Task = {
+            ...newTask,
+            checks: newTask.checks || [],
+            subtasks: newTask.subtasks || [],
+            isContainer: Boolean(newTask.isContainer)
+          };
+          const updatedPhases = current.phases.map(ph =>
+            ph.id === req.phaseId ? { ...ph, tasks: [...ph.tasks, normalized] } : ph
+          );
+          this.roadmap.set({ ...current, phases: updatedPhases });
+        }
       }),
       catchError(err => {
         this.setError(err);
@@ -223,74 +296,56 @@ export class RoadmapService {
     );
   }
 
-  updatePriorityStage(id: number, req: PriorityStageRequest): Observable<PriorityStage> {
-    return this.http.put<PriorityStage>(`${this.base}/priority-stages/${id}`, req).pipe(
+  updateTask(id: number, req: TaskRequest): Observable<Task> {
+    return this.http.put<Task>(`${this.base}/tasks/${id}`, req).pipe(
       tap((updated) => {
-        this.priorityStages.update(list => list.map(item => item.id === id ? updated : item));
-        // Update priority stages in current roadmap stages as well
         const current = this.roadmap();
-        if (current) {
-          const updatedLevels = current.levels.map(level => ({
-            ...level,
-            stages: level.stages.map(stage => {
-              if (stage.priorityStage?.id === id) {
-                return { ...stage, priorityStage: updated };
-              }
-              return stage;
-            })
-          }));
-          this.roadmap.set({ ...current, levels: updatedLevels });
-        }
-      }),
-      catchError(err => {
-        this.setError(err);
-        return throwError(() => err);
-      })
-    );
-  }
+        if (!current) return;
 
-  deletePriorityStage(id: number): Observable<void> {
-    return this.http.delete<void>(`${this.base}/priority-stages/${id}`).pipe(
-      tap(() => {
-        this.priorityStages.update(list => list.filter(item => item.id !== id));
-        // Remove priority stage reference from any stages in the current roadmap
-        const current = this.roadmap();
-        if (current) {
-          const updatedLevels = current.levels.map(level => ({
-            ...level,
-            stages: level.stages.map(stage => {
-              if (stage.priorityStage?.id === id) {
-                return { ...stage, priorityStage: null };
-              }
-              return stage;
-            })
-          }));
-          this.roadmap.set({ ...current, levels: updatedLevels });
-        }
-      }),
-      catchError(err => {
-        this.setError(err);
-        return throwError(() => err);
-      })
-    );
-  }
+        const sourcePhase = current.phases.find(ph => ph.tasks.some(t => t.id === id));
+        const targetPhaseId = req.phaseId;
 
-  // Stages
-  createStage(req: StageRequest): Observable<RoadmapStage> {
-    return this.http.post<RoadmapStage>(`${this.base}/stages`, req).pipe(
-      tap((newStage) => {
-        const current = this.roadmap();
-        if (current) {
-          const updatedLevels = current.levels.map(level => {
-            if (level.id === req.levelId) {
-              return {
-                ...level,
-                stages: [...level.stages, { ...newStage, tasks: newStage.tasks || [] }]
-              };
+        if (sourcePhase && targetPhaseId && sourcePhase.id !== targetPhaseId) {
+          const existingTask = sourcePhase.tasks.find(t => t.id === id);
+          const mergedTask: Task = {
+            ...existingTask!,
+            ...updated,
+            phaseId: targetPhaseId,
+            checks: updated.checks ?? existingTask?.checks ?? [],
+            subtasks: updated.subtasks?.length ? updated.subtasks : (existingTask?.subtasks ?? [])
+          };
+          const updatedPhases = current.phases.map(ph => {
+            if (ph.id === sourcePhase.id) {
+              return { ...ph, tasks: ph.tasks.filter(t => t.id !== id) };
             }
-            return level;
+            if (ph.id === targetPhaseId) {
+              return { ...ph, tasks: [...ph.tasks, mergedTask] };
+            }
+            return ph;
           });
-          this.roadmap.set({ ...current, levels: updatedLevels });
+          this.roadmap.set({ ...current, phases: updatedPhases });
+        } else {
+          const updatedPhases = current.phases.map(ph => ({
+            ...ph,
+            tasks: ph.tasks.map(t => {
+              if (t.id !== id) return t;
+              return {
+                ...t,
+                name: updated.name,
+                code: updated.code,
+                description: updated.description,
+                link: updated.link,
+                weight: updated.weight,
+                position: updated.position,
+                active: updated.active,
+                priorityTask: updated.priorityTask,
+                isContainer: Boolean(updated.isContainer ?? t.isContainer),
+                checks: updated.checks ?? t.checks ?? [],
+                subtasks: updated.subtasks ?? t.subtasks ?? []
+              };
+            })
+          }));
+          this.roadmap.set({ ...current, phases: updatedPhases });
         }
       }),
       catchError(err => {
@@ -300,56 +355,16 @@ export class RoadmapService {
     );
   }
 
-  updateStage(id: number, req: StageRequest): Observable<RoadmapStage> {
-    return this.http.put<RoadmapStage>(`${this.base}/stages/${id}`, req).pipe(
+  updateTaskWeight(id: number, weight: number): Observable<Task> {
+    return this.http.patch<Task>(`${this.base}/tasks/${id}/weight`, { weight }).pipe(
       tap((updated) => {
         const current = this.roadmap();
         if (current) {
-          const sourceLevel = current.levels.find(lvl => lvl.stages.some(s => s.id === id));
-          const targetLevelId = req.levelId;
-
-          let updatedLevels = current.levels;
-          if (sourceLevel && targetLevelId && sourceLevel.id !== targetLevelId) {
-            // Moved to a different level
-            const stageToMove = sourceLevel.stages.find(s => s.id === id);
-            const preservedTasks = stageToMove?.tasks || updated.tasks || [];
-            const updatedStageObj: RoadmapStage = {
-              ...stageToMove!,
-              ...updated,
-              levelId: targetLevelId,
-              tasks: preservedTasks
-            };
-
-            updatedLevels = current.levels.map(lvl => {
-              if (lvl.id === sourceLevel.id) {
-                return { ...lvl, stages: lvl.stages.filter(s => s.id !== id) };
-              }
-              if (lvl.id === targetLevelId) {
-                return { ...lvl, stages: [...lvl.stages, updatedStageObj] };
-              }
-              return lvl;
-            });
-          } else {
-            updatedLevels = current.levels.map(level => ({
-              ...level,
-              stages: level.stages.map(stage => {
-                if (stage.id === id) {
-                  return {
-                    ...stage,
-                    name: updated.name,
-                    code: updated.code,
-                    link: updated.link,
-                    weight: updated.weight,
-                    position: updated.position,
-                    priorityStage: updated.priorityStage,
-                    tasks: stage.tasks || updated.tasks || []
-                  };
-                }
-                return stage;
-              })
-            }));
-          }
-          this.roadmap.set({ ...current, levels: updatedLevels });
+          const updatedPhases = current.phases.map(ph => ({
+            ...ph,
+            tasks: ph.tasks.map(t => t.id === id ? { ...t, weight: updated.weight } : t)
+          }));
+          this.roadmap.set({ ...current, phases: updatedPhases });
         }
       }),
       catchError(err => {
@@ -359,24 +374,16 @@ export class RoadmapService {
     );
   }
 
-  updateStageWeight(id: number, weight: number): Observable<RoadmapStage> {
-    return this.http.patch<RoadmapStage>(`${this.base}/stages/${id}/weight`, { weight }).pipe(
+  deactivateTask(id: number): Observable<Task> {
+    return this.http.patch<Task>(`${this.base}/tasks/${id}/deactivate`, {}).pipe(
       tap((updated) => {
         const current = this.roadmap();
         if (current) {
-          const updatedLevels = current.levels.map(level => ({
-            ...level,
-            stages: level.stages.map(stage => {
-              if (stage.id === id) {
-                return {
-                  ...stage,
-                  weight: updated.weight
-                };
-              }
-              return stage;
-            })
+          const updatedPhases = current.phases.map(ph => ({
+            ...ph,
+            tasks: ph.tasks.map(t => t.id === id ? { ...t, active: updated.active } : t)
           }));
-          this.roadmap.set({ ...current, levels: updatedLevels });
+          this.roadmap.set({ ...current, phases: updatedPhases });
         }
       }),
       catchError(err => {
@@ -386,16 +393,16 @@ export class RoadmapService {
     );
   }
 
-  deleteStage(id: number): Observable<void> {
-    return this.http.delete<void>(`${this.base}/stages/${id}`).pipe(
+  deleteTask(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.base}/tasks/${id}`).pipe(
       tap(() => {
         const current = this.roadmap();
         if (current) {
-          const updatedLevels = current.levels.map(level => ({
-            ...level,
-            stages: level.stages.filter(stage => stage.id !== id)
+          const updatedPhases = current.phases.map(ph => ({
+            ...ph,
+            tasks: ph.tasks.filter(t => t.id !== id)
           }));
-          this.roadmap.set({ ...current, levels: updatedLevels });
+          this.roadmap.set({ ...current, phases: updatedPhases });
         }
       }),
       catchError(err => {
@@ -405,8 +412,8 @@ export class RoadmapService {
     );
   }
 
-  reorderStages(items: StageReorderItem[]): Observable<RoadmapStage[]> {
-    return this.http.put<RoadmapStage[]>(`${this.base}/stages/reorder`, items).pipe(
+  reorderTasks(items: TaskReorderItem[]): Observable<Task[]> {
+    return this.http.put<Task[]>(`${this.base}/tasks/reorder`, items).pipe(
       catchError(err => {
         this.setError(err);
         return throwError(() => err);
@@ -414,25 +421,30 @@ export class RoadmapService {
     );
   }
 
-  // Stage Tasks
-  addTaskToStage(stageId: number, req: StageTaskPlacement): Observable<StageTask> {
-    return this.http.post<StageTask>(`${this.base}/stages/${stageId}/tasks`, req).pipe(
-      tap((placed) => {
+  // --- Subtasks (1:N directly owned by Task) ---
+
+  createSubtask(taskId: number, req: SubtaskCreateRequest): Observable<Subtask> {
+    return this.http.post<Subtask>(`${this.base}/tasks/${taskId}/subtasks`, req).pipe(
+      tap((created) => {
         const current = this.roadmap();
         if (current) {
-          const updatedLevels = current.levels.map(level => ({
-            ...level,
-            stages: level.stages.map(stage => {
-              if (stage.id === stageId) {
-                return {
-                  ...stage,
-                  tasks: [...stage.tasks, placed]
-                };
-              }
-              return stage;
+          const normalized: Subtask = { ...created, checks: created.checks || [] };
+          const updatedPhases = current.phases.map(ph => ({
+            ...ph,
+            tasks: ph.tasks.map(t => {
+              if (t.id !== taskId) return t;
+              const existingSubs = normalized.isMain
+                ? t.subtasks.map(s => ({ ...s, isMain: false }))
+                : t.subtasks;
+              return {
+                ...t,
+                isContainer: true,
+                checks: [],
+                subtasks: [...existingSubs, normalized]
+              };
             })
           }));
-          this.roadmap.set({ ...current, levels: updatedLevels });
+          this.roadmap.set({ ...current, phases: updatedPhases });
         }
       }),
       catchError(err => {
@@ -442,24 +454,90 @@ export class RoadmapService {
     );
   }
 
-  removeTaskFromStage(stageId: number, taskId: number): Observable<void> {
-    return this.http.delete<void>(`${this.base}/stages/${stageId}/tasks/${taskId}`).pipe(
+  updateSubtask(id: number, req: SubtaskUpdateRequest): Observable<Subtask> {
+    return this.http.put<Subtask>(`${this.base}/subtasks/${id}`, req).pipe(
+      tap((updated) => {
+        const current = this.roadmap();
+        if (current) {
+          const updatedPhases = current.phases.map(ph => ({
+            ...ph,
+            tasks: ph.tasks.map(t => ({
+              ...t,
+              subtasks: t.subtasks.map(s => s.id === id ? { ...s, ...updated, checks: updated.checks || [] } : s)
+            }))
+          }));
+          this.roadmap.set({ ...current, phases: updatedPhases });
+        }
+      }),
+      catchError(err => {
+        this.setError(err);
+        return throwError(() => err);
+      })
+    );
+  }
+
+  updateSubtaskWeight(id: number, weight: number): Observable<Subtask> {
+    return this.http.patch<Subtask>(`${this.base}/subtasks/${id}/weight`, { weight }).pipe(
+      tap((updated) => {
+        const current = this.roadmap();
+        if (current) {
+          const updatedPhases = current.phases.map(ph => ({
+            ...ph,
+            tasks: ph.tasks.map(t => ({
+              ...t,
+              subtasks: t.subtasks.map(s => s.id === id ? { ...s, weight: updated.weight } : s)
+            }))
+          }));
+          this.roadmap.set({ ...current, phases: updatedPhases });
+        }
+      }),
+      catchError(err => {
+        this.setError(err);
+        return throwError(() => err);
+      })
+    );
+  }
+
+  deactivateSubtask(id: number): Observable<Subtask> {
+    return this.http.patch<Subtask>(`${this.base}/subtasks/${id}/deactivate`, {}).pipe(
+      tap((updated) => {
+        const current = this.roadmap();
+        if (current) {
+          const updatedPhases = current.phases.map(ph => ({
+            ...ph,
+            tasks: ph.tasks.map(t => ({
+              ...t,
+              subtasks: t.subtasks.map(s => s.id === id ? { ...s, active: updated.active } : s)
+            }))
+          }));
+          this.roadmap.set({ ...current, phases: updatedPhases });
+        }
+      }),
+      catchError(err => {
+        this.setError(err);
+        return throwError(() => err);
+      })
+    );
+  }
+
+  deleteSubtask(taskId: number, subtaskId: number): Observable<void> {
+    return this.http.delete<void>(`${this.base}/subtasks/${subtaskId}`).pipe(
       tap(() => {
         const current = this.roadmap();
         if (current) {
-          const updatedLevels = current.levels.map(level => ({
-            ...level,
-            stages: level.stages.map(stage => {
-              if (stage.id === stageId) {
-                return {
-                  ...stage,
-                  tasks: stage.tasks.filter(st => (st.task?.id !== taskId && st.taskId !== taskId))
-                };
-              }
-              return stage;
+          const updatedPhases = current.phases.map(ph => ({
+            ...ph,
+            tasks: ph.tasks.map(t => {
+              if (t.id !== taskId) return t;
+              const remaining = t.subtasks.filter(s => s.id !== subtaskId);
+              return {
+                ...t,
+                isContainer: remaining.length > 0,
+                subtasks: remaining
+              };
             })
           }));
-          this.roadmap.set({ ...current, levels: updatedLevels });
+          this.roadmap.set({ ...current, phases: updatedPhases });
         }
       }),
       catchError(err => {
@@ -469,8 +547,8 @@ export class RoadmapService {
     );
   }
 
-  reorderTasksInStage(stageId: number, items: StageTaskReorderItem[]): Observable<StageTask[]> {
-    return this.http.put<StageTask[]>(`${this.base}/stages/${stageId}/tasks/reorder`, items).pipe(
+  reorderSubtasks(taskId: number, items: SubtaskReorderItem[]): Observable<Subtask[]> {
+    return this.http.put<Subtask[]>(`${this.base}/tasks/${taskId}/subtasks/reorder`, items).pipe(
       catchError(err => {
         this.setError(err);
         return throwError(() => err);
@@ -478,74 +556,55 @@ export class RoadmapService {
     );
   }
 
-  moveTaskToStage(sourceStageId: number, taskId: number, req: StageTaskMoveRequest): Observable<StageTask> {
-    return this.http.put<StageTask>(`${this.base}/stages/${sourceStageId}/tasks/${taskId}/move`, req).pipe(
+  moveSubtask(sourceTaskId: number, subtaskId: number, req: SubtaskMoveRequest): Observable<Subtask> {
+    return this.http.put<Subtask>(`${this.base}/subtasks/${subtaskId}/move`, req).pipe(
       tap((moved) => {
         const current = this.roadmap();
-        if (current) {
-          let movedTaskRef: StageTask | undefined;
-          let updatedLevels = current.levels.map(level => ({
-            ...level,
-            stages: level.stages.map(stage => {
-              if (stage.id === sourceStageId && sourceStageId !== req.targetStageId) {
-                const found = stage.tasks.find(st => (st.task?.id === taskId || st.taskId === taskId));
-                if (found) movedTaskRef = found;
-                return {
-                  ...stage,
-                  tasks: stage.tasks.filter(st => (st.task?.id !== taskId && st.taskId !== taskId))
-                };
-              }
-              return stage;
-            })
-          }));
+        if (!current) return;
 
-          const itemToAdd: StageTask = {
-            ...(movedTaskRef || {}),
-            ...(moved || {}),
-            stageId: req.targetStageId,
-            position: moved?.position || req.targetPosition || 1,
-            isMain: Boolean(moved?.isMain ?? (moved as any)?.main ?? false),
-            task: (moved && moved.task) ? moved.task : movedTaskRef?.task!
-          };
+        let movedRef: Subtask | undefined;
+        let updatedPhases = current.phases.map(ph => ({
+          ...ph,
+          tasks: ph.tasks.map(t => {
+            if (t.id === sourceTaskId && sourceTaskId !== req.targetTaskId) {
+              const found = t.subtasks.find(s => s.id === subtaskId);
+              if (found) movedRef = found;
+              const remaining = t.subtasks.filter(s => s.id !== subtaskId);
+              return { ...t, isContainer: remaining.length > 0, subtasks: remaining };
+            }
+            return t;
+          })
+        }));
 
-          updatedLevels = updatedLevels.map(level => ({
-            ...level,
-            stages: level.stages.map(stage => {
-              if (stage.id === req.targetStageId) {
-                const targetTasks = stage.tasks || [];
-                const alreadyExists = targetTasks.some(st =>
-                  (st.task?.id === taskId || st.taskId === taskId || (moved && st.id === moved.id))
-                );
+        const itemToAdd: Subtask = {
+          ...(movedRef || ({} as Subtask)),
+          ...moved,
+          taskId: req.targetTaskId,
+          position: moved.position ?? req.targetPosition ?? 1,
+          isMain: Boolean(moved.isMain ?? false),
+          checks: moved.checks ?? movedRef?.checks ?? []
+        };
 
-                if (alreadyExists) {
-                  // Task already present (optimistic update from drag-and-drop). Update in place without duplicating!
-                  return {
-                    ...stage,
-                    tasks: targetTasks.map(st => {
-                      if (st.task?.id === taskId || st.taskId === taskId || (moved && st.id === moved.id)) {
-                        return {
-                          ...st,
-                          ...itemToAdd,
-                          task: st.task || itemToAdd.task
-                        };
-                      }
-                      return st;
-                    })
-                  };
-                } else {
-                  // Task not yet in target stage, insert it
-                  const tasks = [...targetTasks];
-                  const insertIdx = req.targetPosition ? Math.max(0, Math.min(req.targetPosition - 1, tasks.length)) : tasks.length;
-                  tasks.splice(insertIdx, 0, itemToAdd);
-                  return { ...stage, tasks };
-                }
-              }
-              return stage;
-            })
-          }));
+        updatedPhases = updatedPhases.map(ph => ({
+          ...ph,
+          tasks: ph.tasks.map(t => {
+            if (t.id !== req.targetTaskId) return t;
+            const exists = t.subtasks.some(s => s.id === subtaskId);
+            if (exists) {
+              return {
+                ...t,
+                isContainer: true,
+                subtasks: t.subtasks.map(s => s.id === subtaskId ? itemToAdd : s)
+              };
+            }
+            const nextSubs = [...t.subtasks];
+            const insertIdx = req.targetPosition ? Math.max(0, Math.min(req.targetPosition - 1, nextSubs.length)) : nextSubs.length;
+            nextSubs.splice(insertIdx, 0, itemToAdd);
+            return { ...t, isContainer: true, subtasks: nextSubs };
+          })
+        }));
 
-          this.roadmap.set({ ...current, levels: updatedLevels });
-        }
+        this.roadmap.set({ ...current, phases: updatedPhases });
       }),
       catchError(err => {
         this.setError(err);
@@ -554,57 +613,43 @@ export class RoadmapService {
     );
   }
 
-  setMainTask(stageId: number, taskId: number): Observable<StageTask> {
-    return this.http.put<StageTask>(`${this.base}/stages/${stageId}/tasks/${taskId}/main`, {}).pipe(
-      tap((response) => {
-        const current = this.roadmap();
-        if (current) {
-          const updatedLevels = current.levels.map(level => ({
-            ...level,
-            stages: level.stages.map(stage => {
-              if (stage.id === stageId) {
-                return {
-                  ...stage,
-                  tasks: stage.tasks.map(st => ({
-                    ...st,
-                    isMain: (st.task?.id === taskId || st.taskId === taskId)
-                  }))
-                };
-              }
-              return stage;
-            })
-          }));
-          this.roadmap.set({ ...current, levels: updatedLevels });
-        }
-      }),
-      catchError(err => {
-        this.setError(err);
-        return throwError(() => err);
-      })
-    );
-  }
-
-  removeMainTask(stageId: number): Observable<void> {
-    return this.http.delete<void>(`${this.base}/stages/${stageId}/main-task`).pipe(
+  setMainSubtask(taskId: number, subtaskId: number): Observable<Subtask> {
+    return this.http.put<Subtask>(`${this.base}/subtasks/${subtaskId}/main`, {}).pipe(
       tap(() => {
         const current = this.roadmap();
         if (current) {
-          const updatedLevels = current.levels.map(level => ({
-            ...level,
-            stages: level.stages.map(stage => {
-              if (stage.id === stageId) {
-                return {
-                  ...stage,
-                  tasks: stage.tasks.map(st => ({
-                    ...st,
-                    isMain: false
-                  }))
-                };
-              }
-              return stage;
-            })
+          const updatedPhases = current.phases.map(ph => ({
+            ...ph,
+            tasks: ph.tasks.map(t =>
+              t.id === taskId
+                ? { ...t, subtasks: t.subtasks.map(s => ({ ...s, isMain: s.id === subtaskId })) }
+                : t
+            )
           }));
-          this.roadmap.set({ ...current, levels: updatedLevels });
+          this.roadmap.set({ ...current, phases: updatedPhases });
+        }
+      }),
+      catchError(err => {
+        this.setError(err);
+        return throwError(() => err);
+      })
+    );
+  }
+
+  removeMainSubtask(taskId: number): Observable<void> {
+    return this.http.delete<void>(`${this.base}/tasks/${taskId}/main-subtask`).pipe(
+      tap(() => {
+        const current = this.roadmap();
+        if (current) {
+          const updatedPhases = current.phases.map(ph => ({
+            ...ph,
+            tasks: ph.tasks.map(t =>
+              t.id === taskId
+                ? { ...t, subtasks: t.subtasks.map(s => ({ ...s, isMain: false })) }
+                : t
+            )
+          }));
+          this.roadmap.set({ ...current, phases: updatedPhases });
         }
       }),
       catchError(err => {

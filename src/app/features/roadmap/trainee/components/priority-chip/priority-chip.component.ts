@@ -1,6 +1,6 @@
 import { Component, Input, signal, HostListener, ElementRef, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { PriorityStageInfo } from '../../../models/trainee.models';
+import { PriorityTaskInfo } from '../../../models/trainee.models';
 
 @Component({
   selector: 'app-priority-chip',
@@ -10,7 +10,7 @@ import { PriorityStageInfo } from '../../../models/trainee.models';
   styleUrl: './priority-chip.component.css'
 })
 export class PriorityChipComponent {
-  @Input() priority: PriorityStageInfo | null = null;
+  @Input() priority: PriorityTaskInfo | null = null;
 
   showPopup = signal<boolean>(false);
   private elementRef = inject(ElementRef);

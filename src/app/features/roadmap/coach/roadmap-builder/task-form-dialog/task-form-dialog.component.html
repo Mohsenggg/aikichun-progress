@@ -4,20 +4,8 @@
       <!-- Header -->
       <div class="dialog-header">
         <div class="dialog-title-wrapper">
-          <h3 class="dialog-title">
-            @if (mode.kind === 'editTask') {
-              Edit Task
-            } @else {
-              Add Task to Step
-            }
-          </h3>
-          <p class="dialog-subtitle">
-            @if (mode.kind === 'editTask') {
-              Update global task properties and check definitions
-            } @else {
-              Define a new task or choose from existing pool
-            }
-          </p>
+          <h3 class="dialog-title">{{ dialogTitle }}</h3>
+          <p class="dialog-subtitle">{{ dialogSubtitle }}</p>
         </div>
         <button type="button" class="close-btn" (click)="close()" aria-label="Close dialog">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -26,26 +14,6 @@
           </svg>
         </button>
       </div>
-
-      <!-- Mode switcher if creating -->
-      @if (mode.kind !== 'editTask') {
-        <div class="tab-bar">
-          <button
-            type="button"
-            class="tab-btn"
-            [class.active]="activeTab() === 'create'"
-            (click)="setTab('create')">
-            Create New Task
-          </button>
-          <button
-            type="button"
-            class="tab-btn"
-            [class.active]="activeTab() === 'existing'"
-            (click)="setTab('existing')">
-            Choose Existing Task
-          </button>
-        </div>
-      }
 
       <!-- Error message -->
       @if (errorMessage()) {
@@ -60,70 +28,125 @@
       }
 
       <!-- Body: Create / Edit Form -->
-      @if (activeTab() === 'create' || mode.kind === 'editTask') {
-        <form [formGroup]="taskForm" (ngSubmit)="submit()" class="dialog-body">
-          <div class="form-group">
-            <label for="task-title" class="form-label">
-              Task Title <span class="required">*</span>
-            </label>
+      <form [formGroup]="itemForm" (ngSubmit)="submit()" class="dialog-body">
+        <div class="form-row">
+          <div class="form-group" style="flex: 0 0 140px;">
+            <label for="item-code" class="form-label">Code (optional)</label>
             <input
-              id="task-title"
+              id="item-code"
               type="text"
               class="form-input"
-              [class.input-error]="taskForm.get('title')?.invalid && (taskForm.get('title')?.dirty || taskForm.get('title')?.touched)"
+              formControlName="code"
+              [placeholder]="isTaskMode ? 'e.g., T-01' : 'e.g., S-01'"
+              maxlength="50" />
+          </div>
+          <div class="form-group" style="flex: 1;">
+            <label for="item-title" class="form-label">
+              {{ isTaskMode ? 'Task Name' : 'Subtask Title' }} <span class="required">*</span>
+            </label>
+            <input
+              id="item-title"
+              type="text"
+              class="form-input"
+              [class.input-error]="itemForm.get('title')?.invalid && (itemForm.get('title')?.dirty || itemForm.get('title')?.touched)"
               formControlName="title"
-              placeholder="e.g., Forward Roll (Mae Ukemi)"
-              maxlength="150"
+              [placeholder]="isTaskMode ? 'e.g., Kamae & Tai Sabaki' : 'e.g., Forward Roll (Mae Ukemi)'"
+              [attr.maxlength]="isTaskMode ? 150 : 255"
               autofocus />
-            @if (taskForm.get('title')?.invalid && (taskForm.get('title')?.dirty || taskForm.get('title')?.touched)) {
-              <span class="field-error">Title is required (max 150 chars)</span>
+            @if (itemForm.get('title')?.invalid && (itemForm.get('title')?.dirty || itemForm.get('title')?.touched)) {
+              <span class="field-error">
+                {{ isTaskMode ? 'Task name is required (max 150 chars)' : 'Subtask title is required (max 255 chars)' }}
+              </span>
             }
           </div>
+        </div>
 
-          <div class="form-group">
-            <label for="task-desc" class="form-label">Description / Instructions</label>
-            <textarea
-              id="task-desc"
-              class="form-textarea"
-              formControlName="description"
-              rows="3"
-              placeholder="Provide context, criteria, or coaching tips for this task..."></textarea>
-          </div>
+        <div class="form-group">
+          <label for="item-desc" class="form-label">Description / Instructions</label>
+          <textarea
+            id="item-desc"
+            class="form-textarea"
+            formControlName="description"
+            rows="3"
+            placeholder="Provide context, criteria, or coaching tips..."></textarea>
+        </div>
 
-          <div class="form-group">
-            <label for="task-link" class="form-label">Link / Reference URL (optional)</label>
+        <div class="form-group">
+          <label for="item-link" class="form-label">Link / Reference URL (optional)</label>
+          <input
+            id="item-link"
+            type="url"
+            class="form-input"
+            formControlName="link"
+            placeholder="https://example.com/reference-video" />
+        </div>
+
+        <div class="form-row">
+          <div class="form-group col-half">
+            <label for="item-weight" class="form-label">
+              {{ isTaskMode ? 'Task Weight' : 'Subtask Weight' }} <span class="required">*</span>
+            </label>
             <input
-              id="task-link"
-              type="url"
+              id="item-weight"
+              type="number"
               class="form-input"
-              formControlName="link"
-              placeholder="https://example.com/reference-video" />
+              formControlName="weight"
+              min="0.01"
+              step="0.5"
+              [placeholder]="isTaskMode ? '10' : '1'" />
+            <span class="field-hint">
+              {{ isTaskMode ? 'Relative weight within phase' : 'Relative weight within task' }}
+            </span>
           </div>
 
-          <div class="form-row">
+          @if (isTaskMode) {
             <div class="form-group col-half">
-              <label for="task-weight" class="form-label">
-                Subweight <span class="required">*</span>
-              </label>
-              <input
-                id="task-weight"
-                type="number"
-                class="form-input"
-                formControlName="weight"
-                min="0.01"
-                step="0.5"
-                placeholder="1.0" />
-              <span class="field-hint">Relative importance in step (default: 1.0)</span>
+              <label for="item-priority" class="form-label">Priority Tag</label>
+              <select id="item-priority" class="form-input" formControlName="priorityId">
+                <option [ngValue]="null">No Priority</option>
+                @for (p of priorityTasks(); track p.id) {
+                  <option [ngValue]="p.id">{{ p.name }}</option>
+                }
+              </select>
             </div>
-            <div class="form-group col-half" style="justify-content: center; padding-top: 1.4rem;">
+          } @else {
+            <div class="form-group col-half" style="justify-content: center; padding-top: 1.4rem; gap: 0.5rem;">
               <label class="checkbox-label">
                 <input type="checkbox" formControlName="active" class="form-checkbox" />
                 <span>Active in system</span>
               </label>
+              @if (mode.kind === 'createSubtask') {
+                <label class="checkbox-label">
+                  <input type="checkbox" formControlName="isMain" class="form-checkbox" />
+                  <span>Main milestone subtask</span>
+                </label>
+              }
+            </div>
+          }
+        </div>
+
+        @if (isTaskMode) {
+          <div class="form-group">
+            <label class="checkbox-label">
+              <input type="checkbox" formControlName="active" class="form-checkbox" />
+              <span>Active in system</span>
+            </label>
+          </div>
+        }
+
+        <!-- Check Definitions Section -->
+        @if (isEditingContainerTask) {
+          <div class="checks-section">
+            <div class="checks-section-header">
+              <div class="checks-section-title-row">
+                <span class="checks-section-label">Check Definitions (Container Mode)</span>
+              </div>
+              <p class="checks-section-desc">
+                This task currently contains subtasks. Check definitions cannot be assigned directly to a container task; manage checks on each subtask instead.
+              </p>
             </div>
           </div>
-
-          <!-- ── Check Definitions Section ───────────────────────────────── -->
+        } @else {
           <div class="checks-section">
             <div class="checks-section-header">
               <div class="checks-section-title-row">
@@ -136,22 +159,21 @@
                   <span class="checks-badge">{{ selectedCheckIds().size }}</span>
                 }
               </div>
-              <p class="checks-section-desc">Select the criteria a trainee must complete for this task. Each check is trackable independently.</p>
+              <p class="checks-section-desc">
+                Select the criteria a trainee must complete for this {{ isTaskMode ? 'leaf task' : 'subtask' }}.
+              </p>
             </div>
 
-            <!-- Loading state -->
             @if (checkDefService.isLoading()) {
               <div class="checks-loading">
                 <span class="spinner-sm"></span>
                 <span>Loading checks…</span>
               </div>
             } @else {
-              <!-- Checks list -->
               <div class="checks-list">
                 @for (check of allChecks(); track check.id) {
                   <div class="check-item" [class.check-item-selected]="isCheckSelected(check.id)">
                     @if (editingCheckId() === check.id) {
-                      <!-- Edit mode for this check -->
                       <div class="check-edit-panel">
                         @if (editCheckError()) {
                           <div class="check-inline-error">{{ editCheckError() }}</div>
@@ -181,7 +203,6 @@
                         </div>
                       </div>
                     } @else {
-                      <!-- Normal row -->
                       <button
                         type="button"
                         class="check-toggle-btn"
@@ -221,7 +242,6 @@
                 }
               </div>
 
-              <!-- Add new check inline panel -->
               @if (showAddCheckPanel()) {
                 <div class="add-check-panel">
                   <p class="add-check-panel-title">New Check Definition</p>
@@ -263,100 +283,23 @@
               }
             }
           </div>
-          <!-- ── End Checks Section ───────────────────────────────────────── -->
+        }
 
-          <!-- Dialog Actions -->
-          <div class="dialog-footer">
-            <button type="button" class="btn btn-ghost" (click)="close()" [disabled]="isSubmitting()">
-              Cancel
-            </button>
-            <button type="submit" class="btn btn-primary" [disabled]="isSubmitting() || taskForm.invalid">
-              @if (isSubmitting()) {
-                <span class="spinner-sm"></span>
-                <span>Saving…</span>
-              } @else {
-                <span>{{ mode.kind === 'editTask' ? 'Save Changes' : 'Create & Add' }}</span>
-              }
-            </button>
-          </div>
-        </form>
-      } @else {
-        <!-- Existing tasks picker tab -->
-        <div class="dialog-body existing-picker">
-          <div class="form-group">
-            <div class="search-input-wrapper">
-              <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <circle cx="11" cy="11" r="8"></circle>
-                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-              </svg>
-              <input
-                type="text"
-                class="form-input search-input"
-                placeholder="Search by task title or code..."
-                [value]="searchQuery()"
-                (input)="onSearchInput($event)" />
-            </div>
-          </div>
-
-          <div class="existing-tasks-list">
-            @if (isSearching()) {
-              <div class="list-state">
-                <span class="spinner-sm"></span>
-                <span>Searching tasks…</span>
-              </div>
-            } @else if (searchResults().length === 0) {
-              <div class="list-state empty">
-                No matching tasks found. You can switch to "Create New Task" above.
-              </div>
+        <!-- Dialog Actions -->
+        <div class="dialog-footer">
+          <button type="button" class="btn btn-ghost" (click)="close()" [disabled]="isSubmitting()">
+            Cancel
+          </button>
+          <button type="submit" class="btn btn-primary" [disabled]="isSubmitting() || itemForm.invalid">
+            @if (isSubmitting()) {
+              <span class="spinner-sm"></span>
+              <span>Saving…</span>
             } @else {
-              @for (task of searchResults(); track task.id) {
-                <div
-                  class="existing-task-card"
-                  [class.selected]="selectedExistingTaskId() === task.id"
-                  (click)="selectExistingTask(task.id)">
-                  <div class="task-card-info">
-                    <div class="task-card-header">
-                      <span class="task-card-title">{{ task.title }}</span>
-                      @if (task.checks && task.checks.length > 0) {
-                        <span class="task-checks-pill">{{ task.checks.length }} check{{ task.checks.length !== 1 ? 's' : '' }}</span>
-                      }
-                    </div>
-                    @if (task.description) {
-                      <p class="task-card-desc">{{ task.description }}</p>
-                    }
-                  </div>
-                  <div class="task-card-meta">
-                    <span class="selection-check">
-                      @if (selectedExistingTaskId() === task.id) {
-                        ✓
-                      }
-                    </span>
-                  </div>
-                </div>
-              }
+              <span>{{ (mode.kind === 'editTask' || mode.kind === 'editSubtask') ? 'Save Changes' : 'Create' }}</span>
             }
-          </div>
-
-          <!-- Dialog Actions for existing -->
-          <div class="dialog-footer">
-            <button type="button" class="btn btn-ghost" (click)="close()" [disabled]="isSubmitting()">
-              Cancel
-            </button>
-            <button
-              type="button"
-              class="btn btn-primary"
-              (click)="submit()"
-              [disabled]="isSubmitting() || !selectedExistingTaskId()">
-              @if (isSubmitting()) {
-                <span class="spinner-sm"></span>
-                <span>Adding…</span>
-              } @else {
-                <span>Add Selected Task</span>
-              }
-            </button>
-          </div>
+          </button>
         </div>
-      }
+      </form>
     </div>
   </div>
 }

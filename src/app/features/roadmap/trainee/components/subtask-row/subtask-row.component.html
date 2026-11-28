@@ -1,9 +1,8 @@
 <div
   class="task-row-container"
-  [class.is-main-task]="stageTask.isMain"
-  [class.is-completed]="stageTask.progress.status === 'COMPLETED'"
+  [class.is-main-task]="subtask.isMain"
+  [class.is-completed]="subtask.progress.status === 'COMPLETED'"
 >
-  <!-- Top Meta & Title Row -->
   <div class="task-header-row">
     <div class="task-secondary-cluster">
       @if (priority) {
@@ -15,8 +14,8 @@
           type="button"
           class="task-icon-btn"
           (click)="onDescIconClick($event)"
-          title="View task details & resources"
-          aria-label="View task details"
+          title="View subtask details & resources"
+          aria-label="View subtask details"
         >
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="10"></circle>
@@ -28,13 +27,13 @@
 
       @if (hasLink) {
         <a
-          [href]="stageTask.task.link"
+          [href]="subtask.link"
           target="_blank"
           rel="noopener noreferrer"
           class="task-icon-btn task-link-icon"
           (click)="$event.stopPropagation()"
-          title="Open task learning resource"
-          aria-label="Open task learning resource"
+          title="Open subtask learning resource"
+          aria-label="Open subtask learning resource"
         >
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
@@ -44,35 +43,34 @@
         </a>
       }
 
-      @if (!hideStepPercentage) {
+      @if (!hideTaskPercentage) {
         <span class="task-step-percentage-badge">
-          {{ taskPercentOfStep }}% of step
+          {{ subtaskPercentOfTask }}% of task
         </span>
       }
     </div>
 
-    <div class="task-primary-cluster" (click)="openTaskDetails($event)">
-      @if (stageTask.isMain) {
-        <span class="main-star-icon" title="Main Core Task">
+    <div class="task-primary-cluster" (click)="openSubtaskDetails($event)">
+      @if (subtask.isMain) {
+        <span class="main-star-icon" title="Main Core Subtask">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
           </svg>
         </span>
       }
-      <span class="task-title" dir="auto">{{ stageTask.task.title }}</span>
-      @if (stageTask.task.code) {
-        <span class="task-code-badge" dir="ltr">{{ stageTask.task.code }}</span>
+      <span class="task-title" dir="auto">{{ subtask.title }}</span>
+      @if (subtask.code) {
+        <span class="task-code-badge" dir="ltr">{{ subtask.code }}</span>
       }
-      @if (stepCode && stepCode !== stageTask.task.code) {
-        <span class="task-code-badge task-step-code-badge" dir="ltr" title="Step code">{{ stepCode }}</span>
+      @if (parentTaskCode && parentTaskCode !== subtask.code) {
+        <span class="task-code-badge task-step-code-badge" dir="ltr" title="Task code">{{ parentTaskCode }}</span>
       }
     </div>
   </div>
 
-  <!-- Dynamic Checks List -->
   @if (hasChecks) {
     <div class="task-checks-grid">
-      @for (chk of stageTask.progress.checks; track chk.checkDefinitionId) {
+      @for (chk of subtask.progress.checks; track chk.checkDefinitionId) {
         <button
           type="button"
           class="check-pill"
@@ -107,17 +105,13 @@
     </div>
   }
 
-  <!-- Task Progress Bar -->
   <div class="task-progress-footer">
     <div class="task-progress-track">
-      <div
-        class="task-progress-fill"
-        [style.width.%]="stageTask.progress.progressPercentage"
-      ></div>
+      <div class="task-progress-fill" [style.width.%]="subtask.progress.progressPercentage"></div>
     </div>
     <span class="task-progress-stats">
       @if (hasChecks) {
-        {{ stageTask.progress.completedChecksCount }}/{{ stageTask.progress.totalChecksCount }} ({{ stageTask.progress.progressPercentage | number:'1.0-0' }}%)
+        {{ subtask.progress.completedChecksCount }}/{{ subtask.progress.totalChecksCount }} ({{ subtask.progress.progressPercentage | number:'1.0-0' }}%)
       } @else {
         0%
       }

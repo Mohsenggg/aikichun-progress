@@ -52,10 +52,16 @@ export const routes: Routes = [
                 .then(m => m.TraineeHomeComponent)
           },
           {
-            path: 'level/:levelId',
+            path: 'phase/:phaseId',
             loadComponent: () =>
-              import('./features/roadmap/trainee/pages/level-detail/level-detail.component')
-                .then(m => m.LevelDetailComponent)
+              import('./features/roadmap/trainee/pages/phase-detail/phase-detail.component')
+                .then(m => m.PhaseDetailComponent)
+          },
+          // Backward-compatible redirect preserving IDs from V6 rename (levels -> phases)
+          {
+            path: 'level/:levelId',
+            redirectTo: 'phase/:levelId',
+            pathMatch: 'full'
           }
         ]
       },

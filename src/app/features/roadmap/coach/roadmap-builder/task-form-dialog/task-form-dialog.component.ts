@@ -5,8 +5,14 @@ import {
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { FormsModule } from '@angular/forms';
-import { DialogMode, Task, CheckDefinition, CheckDefinitionRequest } from '../../../models/roadmap.models';
-import { TaskService } from '../../../services/task.service';
+import {
+  DialogMode,
+  CheckDefinition,
+  CheckDefinitionRequest,
+  TaskRequest,
+  SubtaskCreateRequest,
+  SubtaskUpdateRequest
+} from '../../../models/roadmap.models';
 import { RoadmapService } from '../../../services/roadmap.service';
 import { CheckDefinitionService } from '../../../services/check-definition.service';
 
@@ -19,57 +25,79 @@ import { CheckDefinitionService } from '../../../services/check-definition.servi
 })
 export class TaskFormDialogComponent implements OnChanges, OnInit {
   private fb = inject(FormBuilder);
-  private taskService = inject(TaskService);
-  private roadmapService = inject(RoadmapService);
+  readonly roadmapService = inject(RoadmapService);
   readonly checkDefService = inject(CheckDefinitionService);
 
   @Input() mode: DialogMode = null;
   @Output() closed = new EventEmitter<void>();
-  @Output() taskSaved = new EventEmitter<void>();
+  @Output() itemSaved = new EventEmitter<void>();
 
-  activeTab = signal<'create' | 'existing'>('create');
   isSubmitting = signal(false);
   errorMessage = signal<string | null>(null);
 
-  // Existing task search state
-  searchQuery = signal('');
-  searchResults = signal<Task[]>([]);
-  selectedExistingTaskId = signal<number | null>(null);
-  isSearching = signal(false);
-
-  // ── Check Definition management ─────────────────────────────────────────────
-  /** IDs selected for the current task */
+  // Check Definition management
   selectedCheckIds = signal<Set<number>>(new Set());
-
-  /** Inline "add new check" panel */
   showAddCheckPanel = signal(false);
   newCheckName = signal('');
   newCheckDesc = signal('');
   isSavingCheck = signal(false);
   checkPanelError = signal<string | null>(null);
 
-  /** Editing an existing check */
   editingCheckId = signal<number | null>(null);
   editCheckName = signal('');
   editCheckDesc = signal('');
   isUpdatingCheck = signal(false);
   editCheckError = signal<string | null>(null);
 
-  /** Computed list of all available checks from service */
   allChecks = computed(() => this.checkDefService.checkDefinitions());
+  priorityTasks = computed(() => this.roadmapService.priorityTasks());
 
-  // ────────────────────────────────────────────────────────────────────────────
-
-  taskForm: FormGroup = this.fb.group({
+  itemForm: FormGroup = this.fb.group({
+    code: ['', [Validators.maxLength(50)]],
     title: ['', [Validators.required, Validators.maxLength(150)]],
     description: [''],
-    link: [''],
-    weight: [1, [Validators.required, Validators.min(0.01)]],
+    link: ['', [Validators.maxLength(500)]],
+    weight: [10, [Validators.required, Validators.min(0.01)]],
+    priorityId: [null],
+    isMain: [false],
     active: [true]
   });
 
+  get isTaskMode(): boolean {
+    return this.mode?.kind === 'createTask' || this.mode?.kind === 'editTask';
+  }
+
+  get isSubtaskMode(): boolean {
+    return this.mode?.kind === 'createSubtask' || this.mode?.kind === 'editSubtask';
+  }
+
+  get isEditingContainerTask(): boolean {
+    return this.mode?.kind === 'editTask' && (this.mode.task.isContainer || (this.mode.task.subtasks?.length ?? 0) > 0);
+  }
+
+  get dialogTitle(): string {
+    if (!this.mode) return '';
+    switch (this.mode.kind) {
+      case 'createTask': return 'Add Task to Phase';
+      case 'editTask': return 'Edit Task';
+      case 'createSubtask': return 'Add Subtask to Task';
+      case 'editSubtask': return 'Edit Subtask';
+    }
+  }
+
+  get dialogSubtitle(): string {
+    if (!this.mode) return '';
+    switch (this.mode.kind) {
+      case 'createTask': return 'Create a task with optional direct checks (or add subtasks later)';
+      case 'editTask': return this.isEditingContainerTask
+        ? 'Update container task properties (checks are managed on its subtasks)'
+        : 'Update leaf task properties and check definitions';
+      case 'createSubtask': return 'Define a new subtask owned directly by this task';
+      case 'editSubtask': return 'Update subtask properties and check definitions';
+    }
+  }
+
   ngOnInit(): void {
-    // Ensure check definitions are loaded
     if (this.checkDefService.checkDefinitions().length === 0) {
       this.checkDefService.loadAll();
     }
@@ -79,107 +107,119 @@ export class TaskFormDialogComponent implements OnChanges, OnInit {
     if (changes['mode'] && this.mode) {
       this.errorMessage.set(null);
       this.isSubmitting.set(false);
-      this.selectedExistingTaskId.set(null);
       this.showAddCheckPanel.set(false);
       this.editingCheckId.set(null);
 
-      if (this.mode.kind === 'editTask') {
-        this.activeTab.set('create');
-        this.taskForm.setValue({
-          title: this.mode.task.title || '',
-          description: this.mode.task.description || '',
-          link: this.mode.task.link || '',
-          weight: this.mode.task.weight ?? 1,
-          active: this.mode.task.active ?? true
-        });
-        // Seed selected checks from existing task
-        const existingChecks = this.mode.task.checks || [];
-        this.selectedCheckIds.set(new Set(existingChecks.map(c => c.id)));
+      const titleControl = this.itemForm.get('title');
+      if (this.isSubtaskMode) {
+        titleControl?.setValidators([Validators.required, Validators.maxLength(255)]);
       } else {
-        this.activeTab.set('create');
-        this.taskForm.reset({ title: '', description: '', link: '', weight: 1, active: true });
+        titleControl?.setValidators([Validators.required, Validators.maxLength(150)]);
+      }
+      titleControl?.updateValueAndValidity();
+
+      if (this.mode.kind === 'editTask') {
+        const t = this.mode.task;
+        this.itemForm.setValue({
+          code: t.code || '',
+          title: t.name || '',
+          description: t.description || '',
+          link: t.link || '',
+          weight: t.weight ?? 10,
+          priorityId: t.priorityTask?.id ?? null,
+          isMain: false,
+          active: t.active ?? true
+        });
+        this.selectedCheckIds.set(new Set((t.checks || []).map(c => c.id)));
+      } else if (this.mode.kind === 'createTask') {
+        this.itemForm.reset({
+          code: '',
+          title: '',
+          description: '',
+          link: '',
+          weight: 10,
+          priorityId: null,
+          isMain: false,
+          active: true
+        });
         this.selectedCheckIds.set(new Set());
-        if (this.mode.kind === 'addExistingTask') {
-          this.activeTab.set('existing');
-          this.fetchExistingTasks();
-        }
+      } else if (this.mode.kind === 'editSubtask') {
+        const s = this.mode.subtask;
+        this.itemForm.setValue({
+          code: s.code || '',
+          title: s.title || '',
+          description: s.description || '',
+          link: s.link || '',
+          weight: s.weight ?? 1,
+          priorityId: null,
+          isMain: s.isMain ?? false,
+          active: s.active ?? true
+        });
+        this.selectedCheckIds.set(new Set((s.checks || []).map(c => c.id)));
+      } else if (this.mode.kind === 'createSubtask') {
+        this.itemForm.reset({
+          code: '',
+          title: '',
+          description: '',
+          link: '',
+          weight: 1,
+          priorityId: null,
+          isMain: false,
+          active: true
+        });
+        this.selectedCheckIds.set(new Set());
       }
     }
   }
 
-  setTab(tab: 'create' | 'existing') {
-    this.activeTab.set(tab);
-    this.errorMessage.set(null);
-    if (tab === 'existing' && this.searchResults().length === 0) {
-      this.fetchExistingTasks();
-    }
+  close(): void {
+    this.closed.emit();
   }
 
-  onSearchInput(event: Event) {
-    const query = (event.target as HTMLInputElement).value;
-    this.searchQuery.set(query);
-    this.fetchExistingTasks(query);
-  }
-
-  fetchExistingTasks(query = '') {
-    this.isSearching.set(true);
-    this.taskService.listTasks(query).subscribe({
-      next: (tasks) => {
-        this.searchResults.set(tasks);
-        this.isSearching.set(false);
-      },
-      error: (err) => {
-        this.errorMessage.set('Failed to search tasks: ' + (err.error?.message || err.message));
-        this.isSearching.set(false);
-      }
-    });
-  }
-
-  selectExistingTask(taskId: number) {
-    this.selectedExistingTaskId.set(taskId);
-  }
-
-  close() { this.closed.emit(); }
-
-  onBackdropClick(event: MouseEvent) {
+  onBackdropClick(event: MouseEvent): void {
     if ((event.target as HTMLElement).classList.contains('dialog-backdrop')) {
       this.close();
     }
   }
 
-  // ── Check selection helpers ─────────────────────────────────────────────────
   isCheckSelected(id: number): boolean {
     return this.selectedCheckIds().has(id);
   }
 
-  toggleCheck(id: number) {
+  toggleCheck(id: number): void {
+    if (this.isEditingContainerTask) return;
     const s = new Set(this.selectedCheckIds());
-    if (s.has(id)) { s.delete(id); } else { s.add(id); }
+    if (s.has(id)) {
+      s.delete(id);
+    } else {
+      s.add(id);
+    }
     this.selectedCheckIds.set(s);
   }
 
-  // ── Add new check inline ────────────────────────────────────────────────────
-  openAddCheckPanel() {
+  openAddCheckPanel(): void {
     this.showAddCheckPanel.set(true);
     this.newCheckName.set('');
     this.newCheckDesc.set('');
     this.checkPanelError.set(null);
   }
 
-  cancelAddCheck() {
+  cancelAddCheck(): void {
     this.showAddCheckPanel.set(false);
   }
 
-  saveNewCheck() {
+  saveNewCheck(): void {
     const name = this.newCheckName().trim();
-    if (!name) { this.checkPanelError.set('Check name is required.'); return; }
+    if (!name) {
+      this.checkPanelError.set('Check name is required.');
+      return;
+    }
     this.isSavingCheck.set(true);
     this.checkPanelError.set(null);
     const desc = this.newCheckDesc().trim();
     const req: CheckDefinitionRequest = { name, description: desc ? desc : undefined };
     this.checkDefService.create(req).subscribe({
       next: (created) => {
-        // Auto-select the newly created check
         const s = new Set(this.selectedCheckIds());
         s.add(created.id);
         this.selectedCheckIds.set(s);
@@ -195,21 +235,25 @@ export class TaskFormDialogComponent implements OnChanges, OnInit {
     });
   }
 
-  // ── Edit existing check ─────────────────────────────────────────────────────
-  startEditCheck(check: CheckDefinition) {
+  startEditCheck(check: CheckDefinition): void {
     this.editingCheckId.set(check.id);
     this.editCheckName.set(check.name);
     this.editCheckDesc.set(check.description || '');
     this.editCheckError.set(null);
   }
 
-  cancelEditCheck() { this.editingCheckId.set(null); }
+  cancelEditCheck(): void {
+    this.editingCheckId.set(null);
+  }
 
-  saveEditCheck() {
+  saveEditCheck(): void {
     const id = this.editingCheckId();
     if (!id) return;
     const name = this.editCheckName().trim();
-    if (!name) { this.editCheckError.set('Name is required.'); return; }
+    if (!name) {
+      this.editCheckError.set('Name is required.');
+      return;
+    }
     this.isUpdatingCheck.set(true);
     this.editCheckError.set(null);
     const desc = this.editCheckDesc().trim();
@@ -228,61 +272,59 @@ export class TaskFormDialogComponent implements OnChanges, OnInit {
     });
   }
 
-  // ── Submit ──────────────────────────────────────────────────────────────────
-  submit() {
+  submit(): void {
     if (!this.mode) return;
-
-    if (this.activeTab() === 'existing') {
-      const selectedId = this.selectedExistingTaskId();
-      if (!selectedId) { this.errorMessage.set('Please select a task to add.'); return; }
-      this.isSubmitting.set(true);
-      this.roadmapService.addTaskToStage(this.mode.stageId, { taskId: selectedId }).subscribe({
-        next: () => { this.isSubmitting.set(false); this.taskSaved.emit(); this.close(); },
-        error: (err) => {
-          this.isSubmitting.set(false);
-          this.errorMessage.set(err.error?.message || err.message || 'Failed to place task in stage');
-        }
-      });
+    if (this.itemForm.invalid) {
+      this.itemForm.markAllAsTouched();
       return;
     }
 
-    if (this.taskForm.invalid) { this.taskForm.markAllAsTouched(); return; }
-
-    const formVal = this.taskForm.value;
+    const v = this.itemForm.value;
     const checkDefinitionIds = [...this.selectedCheckIds()];
-    const taskReq = {
-      title: formVal.title.trim(),
-      description: formVal.description?.trim() || undefined,
-      link: formVal.link?.trim() || undefined,
-      weight: formVal.weight != null ? Number(formVal.weight) : 1,
-      active: formVal.active ?? true,
-      checkDefinitionIds
-    };
-
     this.isSubmitting.set(true);
+    this.errorMessage.set(null);
 
-    if (this.mode.kind === 'editTask') {
-      this.taskService.updateTask(this.mode.task.id, taskReq).subscribe({
-        next: (updatedTask) => {
-          const current = this.roadmapService.roadmap();
-          if (current) {
-            const updatedLevels = current.levels.map(level => ({
-              ...level,
-              stages: level.stages.map(stage => ({
-                ...stage,
-                tasks: stage.tasks.map(st => {
-                  if (st.task?.id === updatedTask.id || st.taskId === updatedTask.id) {
-                    return { ...st, task: updatedTask };
-                  }
-                  return st;
-                })
-              }))
-            }));
-            this.roadmapService.roadmap.set({ ...current, levels: updatedLevels });
-          }
+    if (this.mode.kind === 'createTask') {
+      const req: TaskRequest = {
+        phaseId: this.mode.phaseId,
+        priorityId: v.priorityId ? Number(v.priorityId) : null,
+        code: v.code?.trim() || null,
+        name: v.title.trim(),
+        description: v.description?.trim() || null,
+        link: v.link?.trim() || null,
+        weight: Number(v.weight),
+        active: v.active ?? true,
+        checkDefinitionIds
+      };
+      this.roadmapService.createTask(req).subscribe({
+        next: () => {
           this.checkDefService.loadAll();
           this.isSubmitting.set(false);
-          this.taskSaved.emit();
+          this.itemSaved.emit();
+          this.close();
+        },
+        error: (err) => {
+          this.isSubmitting.set(false);
+          this.errorMessage.set(err.error?.message || err.message || 'Failed to create task');
+        }
+      });
+    } else if (this.mode.kind === 'editTask') {
+      const req: TaskRequest = {
+        phaseId: this.mode.phaseId,
+        priorityId: v.priorityId ? Number(v.priorityId) : null,
+        code: v.code?.trim() || '',
+        name: v.title.trim(),
+        description: v.description?.trim() ?? '',
+        link: v.link?.trim() ?? '',
+        weight: Number(v.weight),
+        active: v.active ?? true,
+        checkDefinitionIds: this.isEditingContainerTask ? undefined : checkDefinitionIds
+      };
+      this.roadmapService.updateTask(this.mode.task.id, req).subscribe({
+        next: () => {
+          this.checkDefService.loadAll();
+          this.isSubmitting.set(false);
+          this.itemSaved.emit();
           this.close();
         },
         error: (err) => {
@@ -290,22 +332,49 @@ export class TaskFormDialogComponent implements OnChanges, OnInit {
           this.errorMessage.set(err.error?.message || err.message || 'Failed to update task');
         }
       });
-    } else {
-      const stageId = this.mode.stageId;
-      this.taskService.createTask(taskReq).subscribe({
-        next: (created) => {
+    } else if (this.mode.kind === 'createSubtask') {
+      const req: SubtaskCreateRequest = {
+        code: v.code?.trim() || null,
+        title: v.title.trim(),
+        description: v.description?.trim() || null,
+        link: v.link?.trim() || null,
+        weight: Number(v.weight),
+        isMain: Boolean(v.isMain),
+        active: v.active ?? true,
+        checkDefinitionIds
+      };
+      this.roadmapService.createSubtask(this.mode.taskId, req).subscribe({
+        next: () => {
           this.checkDefService.loadAll();
-          this.roadmapService.addTaskToStage(stageId, { taskId: created.id }).subscribe({
-            next: () => { this.isSubmitting.set(false); this.taskSaved.emit(); this.close(); },
-            error: (err) => {
-              this.isSubmitting.set(false);
-              this.errorMessage.set(err.error?.message || err.message || 'Task created but failed to add to stage');
-            }
-          });
+          this.isSubmitting.set(false);
+          this.itemSaved.emit();
+          this.close();
         },
         error: (err) => {
           this.isSubmitting.set(false);
-          this.errorMessage.set(err.error?.message || err.message || 'Failed to create task');
+          this.errorMessage.set(err.error?.message || err.message || 'Failed to create subtask');
+        }
+      });
+    } else if (this.mode.kind === 'editSubtask') {
+      const req: SubtaskUpdateRequest = {
+        code: v.code?.trim() ?? '',
+        title: v.title.trim(),
+        description: v.description?.trim() ?? '',
+        link: v.link?.trim() ?? '',
+        weight: Number(v.weight),
+        active: v.active ?? true,
+        checkDefinitionIds
+      };
+      this.roadmapService.updateSubtask(this.mode.subtask.id, req).subscribe({
+        next: () => {
+          this.checkDefService.loadAll();
+          this.isSubmitting.set(false);
+          this.itemSaved.emit();
+          this.close();
+        },
+        error: (err) => {
+          this.isSubmitting.set(false);
+          this.errorMessage.set(err.error?.message || err.message || 'Failed to update subtask');
         }
       });
     }

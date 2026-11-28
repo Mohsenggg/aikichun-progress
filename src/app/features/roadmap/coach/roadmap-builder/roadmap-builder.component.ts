@@ -2,20 +2,19 @@ import { Component, OnInit, HostListener, inject, signal, computed } from '@angu
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import {
+  CdkDrag,
   CdkDragDrop,
   DragDropModule,
   moveItemInArray,
   transferArrayItem
 } from '@angular/cdk/drag-drop';
 import { RoadmapService } from '../../services/roadmap.service';
-import { TaskService } from '../../services/task.service';
 import { CheckDefinitionService } from '../../services/check-definition.service';
 import {
-  Roadmap,
-  Level,
-  RoadmapStage,
-  StageTask,
-  PriorityStage,
+  Phase,
+  Task,
+  Subtask,
+  PriorityTask,
   CheckDefinition,
   CheckDefinitionRequest,
   EditTarget,
@@ -32,12 +31,11 @@ import { TaskFormDialogComponent } from './task-form-dialog/task-form-dialog.com
 })
 export class RoadmapBuilderComponent implements OnInit {
   roadmapService = inject(RoadmapService);
-  taskService = inject(TaskService);
   checkDefService = inject(CheckDefinitionService);
 
   // Signals
   roadmap = this.roadmapService.roadmap;
-  priorityStages = this.roadmapService.priorityStages;
+  priorityTasks = this.roadmapService.priorityTasks;
   isLoading = this.roadmapService.isLoading;
   errorMessage = this.roadmapService.error;
   checkDefinitions = this.checkDefService.checkDefinitions;
@@ -46,67 +44,57 @@ export class RoadmapBuilderComponent implements OnInit {
   dialogMode = signal<DialogMode>(null);
   showPriorityPanel = signal(false);
   showChecksPanel = signal(false);
-  showMovementColumn = signal(false); // Collapsed by default
+  showMovementColumn = signal(false);
   openActionMenuKey = signal<string | null>(null);
 
   // Inline Editing
   editingTarget = signal<EditTarget>(null);
   inlineEditValue = signal('');
   inlineEditDescription = signal('');
-  inlineEditCode = signal('');
   inlineEditLink = signal('');
   inlineEditWeight = signal<number>(10);
   inlineEditColor = signal('#88905D');
   inlineEditError = signal<string | null>(null);
 
-  // New Level Inline Input
-  isAddingLevel = signal(false);
-  newLevelName = signal('');
-  newLevelLink = signal('');
-  newLevelWeight = signal<number>(10);
-  newLevelError = signal<string | null>(null);
+  // New Phase Inline Input
+  isAddingPhase = signal(false);
+  newPhaseName = signal('');
+  newPhaseLink = signal('');
+  newPhaseWeight = signal<number>(10);
+  newPhaseError = signal<string | null>(null);
 
-  // New Stage (Step) Inline Input
-  addingStageLevelId = signal<number | null>(null);
-  newStageCode = signal('');
-  newStageName = signal('');
-  newStageLink = signal('');
-  newStageWeight = signal<number>(10);
-  newStageError = signal<string | null>(null);
-
-  // New Priority Stage Inline Input
+  // New Priority Task Inline Input
   newPriorityName = signal('');
   newPriorityColor = signal('#88905D');
   newPriorityDesc = signal('');
   newPriorityError = signal<string | null>(null);
 
-  // Quick Edit Stage Weight Input
-  editingWeightStageId = signal<number | null>(null);
-  inlineStageWeightValue = signal<string>('10');
-  inlineStageWeightError = signal<string | null>(null);
-  private isSavingStageWeight = false;
+  // Quick Edit Phase Weight Input
+  editingWeightPhaseId = signal<number | null>(null);
+  inlinePhaseWeightValue = signal<string>('10');
+  inlinePhaseWeightError = signal<string | null>(null);
+  private isSavingPhaseWeight = false;
 
-  // Quick Edit Level Weight Input
-  editingWeightLevelId = signal<number | null>(null);
-  inlineLevelWeightValue = signal<string>('10');
-  inlineLevelWeightError = signal<string | null>(null);
-  private isSavingLevelWeight = false;
-
-  // Quick Edit Task/Step Weight Input
+  // Quick Edit Task Weight Input
   editingWeightTaskId = signal<number | null>(null);
-  inlineTaskWeightValue = signal<string>('1');
+  inlineTaskWeightValue = signal<string>('10');
   inlineTaskWeightError = signal<string | null>(null);
   private isSavingTaskWeight = false;
 
-  // ── Resource Link Popup / Modal State ────────────────────────────────────
+  // Quick Edit Subtask Weight Input
+  editingWeightSubtaskId = signal<number | null>(null);
+  inlineSubtaskWeightValue = signal<string>('1');
+  inlineSubtaskWeightError = signal<string | null>(null);
+  private isSavingSubtaskWeight = false;
+
+  // Resource Link Modal State
   resourceModalTarget = signal<{
-    type: 'newLevel' | 'editLevel' | 'newStage' | 'editStage';
+    type: 'newPhase' | 'editPhase';
     title: string;
   } | null>(null);
   resourceModalUrl = signal<string>('');
-  // ─────────────────────────────────────────────────────────────────────────
 
-  // ── Checks Panel State ───────────────────────────────────────────────────
+  // Checks Panel State
   newCheckName = signal('');
   newCheckDesc = signal('');
   newCheckError = signal<string | null>(null);
@@ -117,50 +105,55 @@ export class RoadmapBuilderComponent implements OnInit {
   editCheckError = signal<string | null>(null);
   isUpdatingCheck = signal(false);
   isDeletingCheckId = signal<number | null>(null);
-  // ─────────────────────────────────────────────────────────────────────────
 
-  // Drag Drop Connected List IDs
-  allLevelDropListIds = computed(() => {
+  // Drag Drop Connected List IDs (strictly isolated between Tasks and Subtasks)
+  allPhaseDropListIds = computed(() => {
     const current = this.roadmap();
-    if (!current || !current.levels) return [];
-    return current.levels.map(l => 'level-steps-' + l.id);
+    if (!current || !current.phases) return [];
+    return current.phases.map(p => 'phase-tasks-' + p.id);
   });
 
-  allStageDropListIds = computed(() => {
+  allTaskDropListIds = computed(() => {
     const current = this.roadmap();
-    if (!current || !current.levels) return [];
-    return current.levels.flatMap(l => l.stages || []).map(s => 'stage-tasks-' + s.id);
+    if (!current || !current.phases) return [];
+    return current.phases.flatMap(p => p.tasks || []).map(t => 'task-subtasks-' + t.id);
   });
 
-  // ── Computed Weight Percentages with Live Reactive Updates ───────────────
-  levelWeightPercent(level: Level): string {
-    const lvls = this.roadmap()?.levels || [];
-    const getWeight = (l: Level) => l.weight ?? 1;
-    const total = lvls.reduce((s, l) => s + getWeight(l), 0);
-    if (!total) return '0';
-    return (((getWeight(level)) / total) * 100).toFixed(0);
+  /** Prevents dragging a Subtask onto a Leaf Task that already has task-level checks. */
+  canDropSubtaskIntoTask(task: Task): (drag: CdkDrag<Subtask>) => boolean {
+    return () => task.isContainer || (task.checks?.length ?? 0) === 0;
   }
 
-  stageWeightPercent(stage: RoadmapStage, level: Level): string {
-    const stages = level.stages || [];
-    const getWeight = (st: RoadmapStage) => st.weight ?? 1;
-    const total = stages.reduce((s, st) => s + getWeight(st), 0);
+  // Computed Weight Percentages
+  phaseWeightPercent(phase: Phase): string {
+    const phases = this.roadmap()?.phases || [];
+    const getWeight = (p: Phase) => p.weight ?? 10;
+    const total = phases.reduce((s, p) => s + getWeight(p), 0);
     if (!total) return '0';
-    return (((getWeight(stage)) / total) * 100).toFixed(0);
+    return ((getWeight(phase) / total) * 100).toFixed(0);
   }
 
-  taskWeightPercent(task: StageTask, stage: RoadmapStage): string {
-    const tasks = stage.tasks || [];
-    const getWeight = (t: StageTask) => (t.task?.weight as number) ?? 1;
+  taskWeightPercent(task: Task, phase: Phase): string {
+    const tasks = (phase.tasks || []).filter(t => t.active);
+    if (!task.active) return '0';
+    const getWeight = (t: Task) => t.weight ?? 10;
     const total = tasks.reduce((s, t) => s + getWeight(t), 0);
     if (!total) return '0';
-    return (((getWeight(task)) / total) * 100).toFixed(0);
+    return ((getWeight(task) / total) * 100).toFixed(0);
   }
-  // ─────────────────────────────────────────────────────────────────────────
+
+  subtaskWeightPercent(subtask: Subtask, task: Task): string {
+    const subs = (task.subtasks || []).filter(s => s.active);
+    if (!subtask.active) return '0';
+    const getWeight = (s: Subtask) => s.weight ?? 1;
+    const total = subs.reduce((s, st) => s + getWeight(st), 0);
+    if (!total) return '0';
+    return ((getWeight(subtask) / total) * 100).toFixed(0);
+  }
 
   ngOnInit(): void {
     this.roadmapService.loadRoadmap();
-    this.roadmapService.loadPriorityStages();
+    this.roadmapService.loadPriorityTasks();
     this.checkDefService.loadAll();
   }
 
@@ -168,98 +161,61 @@ export class RoadmapBuilderComponent implements OnInit {
     this.roadmapService.clearError();
   }
 
-  // --- Roadmap Meta Operations ---
+  // --- Phase Operations ---
 
-  startEditRoadmap(): void {
-    const r = this.roadmap();
-    if (!r) return;
-    this.editingTarget.set({
-      kind: 'roadmap',
-      id: r.id,
-      initialName: r.name,
-      initialDescription: r.description || ''
-    });
-    this.inlineEditValue.set(r.name);
-    this.inlineEditDescription.set(r.description || '');
-    this.inlineEditError.set(null);
+  openAddPhase(): void {
+    this.isAddingPhase.set(true);
+    this.newPhaseName.set('');
+    this.newPhaseLink.set('');
+    this.newPhaseWeight.set(10);
+    this.newPhaseError.set(null);
   }
 
-  saveEditRoadmap(): void {
-    const name = this.inlineEditValue().trim();
+  cancelAddPhase(): void {
+    this.isAddingPhase.set(false);
+    this.newPhaseName.set('');
+    this.newPhaseLink.set('');
+    this.newPhaseWeight.set(10);
+    this.newPhaseError.set(null);
+  }
+
+  confirmAddPhase(): void {
+    const name = this.newPhaseName().trim();
     if (!name) {
-      this.inlineEditError.set('Roadmap name is required');
+      this.newPhaseError.set('Phase name is required');
       return;
     }
-    const r = this.roadmap();
-    if (!r) return;
-
-    this.roadmapService.updateRoadmap(r.id, {
-      name,
-      description: this.inlineEditDescription().trim() || undefined
-    }).subscribe({
-      next: () => this.cancelEdit(),
-      error: () => {}
-    });
-  }
-
-  // --- Level Operations ---
-
-  openAddLevel(): void {
-    this.isAddingLevel.set(true);
-    this.newLevelName.set('');
-    this.newLevelLink.set('');
-    this.newLevelWeight.set(10);
-    this.newLevelError.set(null);
-  }
-
-  cancelAddLevel(): void {
-    this.isAddingLevel.set(false);
-    this.newLevelName.set('');
-    this.newLevelLink.set('');
-    this.newLevelWeight.set(10);
-    this.newLevelError.set(null);
-  }
-
-  confirmAddLevel(): void {
-    const name = this.newLevelName().trim();
-    if (!name) {
-      this.newLevelError.set('Level name is required');
-      return;
-    }
-    const weight = Number(this.newLevelWeight());
+    const weight = Number(this.newPhaseWeight());
     if (isNaN(weight) || weight <= 0) {
-      this.newLevelError.set('Weight must be greater than zero');
+      this.newPhaseError.set('Weight must be greater than zero');
       return;
     }
 
-    const currentRoadmap = this.roadmap();
-    if (!currentRoadmap) return;
-
-    this.roadmapService.createLevel({
+    this.roadmapService.createPhase({
       name,
-      roadmapId: currentRoadmap.id,
-      link: this.newLevelLink().trim() || null,
+      link: this.newPhaseLink().trim() || null,
       weight
     }).subscribe({
-      next: () => this.cancelAddLevel(),
+      next: () => this.cancelAddPhase(),
       error: () => {}
     });
   }
 
-  startEditLevel(level: Level): void {
+  startEditPhase(phase: Phase): void {
     this.editingTarget.set({
-      kind: 'level',
-      id: level.id,
-      initialValue: level.name,
-      initialLink: level.link
+      kind: 'phase',
+      id: phase.id,
+      initialValue: phase.name,
+      initialLink: phase.link,
+      initialWeight: phase.weight
     });
-    this.inlineEditValue.set(level.name);
-    this.inlineEditLink.set(level.link || '');
-    this.inlineEditWeight.set(level.weight ?? 10);
+    this.inlineEditValue.set(phase.name);
+    this.inlineEditLink.set(phase.link || '');
+    this.inlineEditWeight.set(phase.weight ?? 10);
     this.inlineEditError.set(null);
   }
 
-  saveEditLevel(level: Level): void {
+  saveEditPhase(phase: Phase): void {
     const val = this.inlineEditValue().trim();
     if (!val) {
       this.inlineEditError.set('Name is required');
@@ -270,13 +226,11 @@ export class RoadmapBuilderComponent implements OnInit {
       this.inlineEditError.set('Weight must be greater than zero');
       return;
     }
-    const currentRoadmap = this.roadmap();
-    if (!currentRoadmap) return;
 
-    this.roadmapService.updateLevel(level.id, {
+    this.roadmapService.updatePhase(phase.id, {
       name: val,
-      roadmapId: currentRoadmap.id,
-      link: this.inlineEditLink().trim() || null,
+      description: phase.description ?? null,
+      link: this.inlineEditLink().trim() || '',
       weight
     }).subscribe({
       next: () => this.cancelEdit(),
@@ -284,593 +238,155 @@ export class RoadmapBuilderComponent implements OnInit {
     });
   }
 
-  deleteLevel(id: number): void {
-    if (confirm('Are you sure you want to delete this level and all its steps and tasks?')) {
-      this.roadmapService.deleteLevel(id).subscribe();
+  deletePhase(id: number): void {
+    if (confirm('Are you sure you want to delete this phase and all its tasks/subtasks? (Blocked if trainees have recorded progress.)')) {
+      this.roadmapService.deletePhase(id).subscribe({ error: () => {} });
     }
   }
 
-  moveLevelUp(index: number): void {
+  movePhaseUp(index: number): void {
     if (index <= 0) return;
-    this.reorderLevelsByIndex(index, index - 1);
+    this.reorderPhasesByIndex(index, index - 1);
   }
 
-  moveLevelDown(index: number): void {
+  movePhaseDown(index: number): void {
     const current = this.roadmap();
-    if (!current || index >= current.levels.length - 1) return;
-    this.reorderLevelsByIndex(index, index + 1);
+    if (!current || index >= current.phases.length - 1) return;
+    this.reorderPhasesByIndex(index, index + 1);
   }
 
-  private reorderLevelsByIndex(fromIndex: number, toIndex: number): void {
+  private reorderPhasesByIndex(fromIndex: number, toIndex: number): void {
     const current = this.roadmap();
     if (!current) return;
 
-    const previousLevels = [...current.levels];
-    const newLevels = [...current.levels];
-    const [moved] = newLevels.splice(fromIndex, 1);
-    newLevels.splice(toIndex, 0, moved);
+    const previousPhases = [...current.phases];
+    const newPhases = [...current.phases];
+    const [moved] = newPhases.splice(fromIndex, 1);
+    newPhases.splice(toIndex, 0, moved);
 
-    const reorderedWithPositions = newLevels.map((lvl, idx) => ({
-      ...lvl,
-      position: idx + 1
-    }));
+    const reordered = newPhases.map((p, idx) => ({ ...p, position: idx + 1 }));
+    this.roadmapService.roadmap.set({ ...current, phases: reordered });
 
-    // Optimistic update
-    this.roadmapService.roadmap.set({ ...current, levels: reorderedWithPositions });
-
-    const payload = reorderedWithPositions.map(lvl => ({
-      id: lvl.id,
-      position: lvl.position
-    }));
-
-    this.roadmapService.reorderLevels(payload).subscribe({
-      error: () => {
-        // Rollback
-        this.roadmapService.roadmap.set({ ...current, levels: previousLevels });
-      }
+    this.roadmapService.reorderPhases(reordered.map(p => ({ id: p.id, position: p.position }))).subscribe({
+      error: () => this.roadmapService.roadmap.set({ ...current, phases: previousPhases })
     });
   }
 
-  startEditLevelWeight(level: Level): void {
-    this.closeOtherWeightEditors('level');
-    this.editingWeightLevelId.set(level.id);
-    this.inlineLevelWeightValue.set(String(level.weight ?? 10));
-    this.inlineLevelWeightError.set(null);
+  startEditPhaseWeight(phase: Phase): void {
+    this.closeOtherWeightEditors('phase');
+    this.editingWeightPhaseId.set(phase.id);
+    this.inlinePhaseWeightValue.set(String(phase.weight ?? 10));
+    this.inlinePhaseWeightError.set(null);
     this.focusWeightInput();
   }
 
-  cancelEditLevelWeight(): void {
-    this.editingWeightLevelId.set(null);
-    this.inlineLevelWeightValue.set('10');
-    this.inlineLevelWeightError.set(null);
+  cancelEditPhaseWeight(): void {
+    this.editingWeightPhaseId.set(null);
+    this.inlinePhaseWeightValue.set('10');
+    this.inlinePhaseWeightError.set(null);
   }
 
-  onLevelWeightInput(value: string): void {
-    this.inlineLevelWeightValue.set(value);
-    if (this.inlineLevelWeightError()) {
-      this.inlineLevelWeightError.set(null);
-    }
+  onPhaseWeightInput(value: string): void {
+    this.inlinePhaseWeightValue.set(value);
+    if (this.inlinePhaseWeightError()) this.inlinePhaseWeightError.set(null);
   }
 
-  saveLevelWeight(level: Level): void {
-    if (this.editingWeightLevelId() !== level.id || this.isSavingLevelWeight) return;
-
-    const raw = String(this.inlineLevelWeightValue()).trim();
+  savePhaseWeight(phase: Phase): void {
+    if (this.editingWeightPhaseId() !== phase.id || this.isSavingPhaseWeight) return;
+    const raw = String(this.inlinePhaseWeightValue()).trim();
     const weight = Number(raw);
     if (!raw || isNaN(weight) || weight <= 0) {
-      this.inlineLevelWeightError.set('Weight must be > 0');
+      this.inlinePhaseWeightError.set('Weight must be > 0');
+      return;
+    }
+    if (weight === (phase.weight ?? 10)) {
+      this.cancelEditPhaseWeight();
       return;
     }
 
-    const currentWeight = level.weight ?? 10;
-    if (weight === currentWeight) {
-      this.cancelEditLevelWeight();
-      return;
-    }
-
-    this.isSavingLevelWeight = true;
-    this.roadmapService.updateLevelWeight(level.id, weight).subscribe({
+    this.isSavingPhaseWeight = true;
+    this.roadmapService.updatePhaseWeight(phase.id, weight).subscribe({
       next: () => {
-        this.isSavingLevelWeight = false;
-        if (this.editingWeightLevelId() === level.id) {
-          this.cancelEditLevelWeight();
-        }
+        this.isSavingPhaseWeight = false;
+        if (this.editingWeightPhaseId() === phase.id) this.cancelEditPhaseWeight();
       },
       error: (err) => {
-        this.isSavingLevelWeight = false;
-        this.inlineLevelWeightError.set(err.error?.message || err.message || 'Failed to update weight');
+        this.isSavingPhaseWeight = false;
+        this.inlinePhaseWeightError.set(err.error?.message || err.message || 'Failed to update weight');
       }
     });
-  }
-
-  // --- Step (Stage) Operations ---
-
-  openAddStage(levelId: number): void {
-    this.addingStageLevelId.set(levelId);
-    this.newStageCode.set('');
-    this.newStageName.set('');
-    this.newStageLink.set('');
-    this.newStageWeight.set(10);
-    this.newStageError.set(null);
-  }
-
-  cancelAddStage(): void {
-    this.addingStageLevelId.set(null);
-    this.newStageCode.set('');
-    this.newStageName.set('');
-    this.newStageLink.set('');
-    this.newStageWeight.set(10);
-    this.newStageError.set(null);
-  }
-
-  confirmAddStage(levelId: number): void {
-    // Step name is optional!
-    const name = this.newStageName().trim() || null;
-    const weight = Number(this.newStageWeight());
-    if (isNaN(weight) || weight <= 0) {
-      this.newStageError.set('Step weight must be greater than zero');
-      return;
-    }
-
-    this.roadmapService.createStage({
-      name,
-      levelId,
-      code: this.newStageCode().trim() || null,
-      link: this.newStageLink().trim() || null,
-      weight,
-      priorityStageId: null
-    }).subscribe({
-      next: () => {
-        this.cancelAddStage();
-      },
-      error: (err) => {
-        this.newStageError.set(err.error?.message || err.message || 'Failed to create step');
-      }
-    });
-  }
-
-  startEditStage(stage: RoadmapStage): void {
-    this.editingTarget.set({
-      kind: 'stage',
-      id: stage.id,
-      initialName: stage.name || '',
-      initialCode: stage.code,
-      initialWeight: stage.weight ?? 10,
-      initialLink: stage.link
-    });
-    this.inlineEditValue.set(stage.name || '');
-    this.inlineEditCode.set(stage.code || '');
-    this.inlineEditLink.set(stage.link || '');
-    this.inlineEditWeight.set(stage.weight ?? 10);
-    this.inlineEditError.set(null);
-  }
-
-  saveEditStage(stage: RoadmapStage): void {
-    // Step name is optional!
-    const val = this.inlineEditValue().trim() || null;
-    const weight = Number(this.inlineEditWeight());
-    if (isNaN(weight) || weight <= 0) {
-      this.inlineEditError.set('Weight must be greater than zero');
-      return;
-    }
-
-    this.roadmapService.updateStage(stage.id, {
-      name: val,
-      levelId: stage.levelId,
-      code: this.inlineEditCode().trim() || null,
-      link: this.inlineEditLink().trim() || null,
-      weight,
-      priorityStageId: stage.priorityStage?.id ?? null
-    }).subscribe({
-      next: () => this.cancelEdit(),
-      error: (err) => {
-        this.inlineEditError.set(err.error?.message || err.message || 'Failed to update step');
-      }
-    });
-  }
-
-  deleteStage(id: number): void {
-    if (confirm('Are you sure you want to delete this step?')) {
-      this.roadmapService.deleteStage(id).subscribe();
-    }
-  }
-
-  startEditStageWeight(stage: RoadmapStage): void {
-    this.closeOtherWeightEditors('stage');
-    this.editingWeightStageId.set(stage.id);
-    this.inlineStageWeightValue.set(String(stage.weight ?? 10));
-    this.inlineStageWeightError.set(null);
-    this.focusWeightInput();
-  }
-
-  cancelEditStageWeight(): void {
-    this.editingWeightStageId.set(null);
-    this.inlineStageWeightValue.set('10');
-    this.inlineStageWeightError.set(null);
-  }
-
-  onStageWeightInput(value: string): void {
-    this.inlineStageWeightValue.set(value);
-    if (this.inlineStageWeightError()) {
-      this.inlineStageWeightError.set(null);
-    }
-  }
-
-  saveStageWeight(stage: RoadmapStage): void {
-    if (this.editingWeightStageId() !== stage.id || this.isSavingStageWeight) return;
-
-    const raw = String(this.inlineStageWeightValue()).trim();
-    const weight = Number(raw);
-    if (!raw || isNaN(weight) || weight <= 0) {
-      this.inlineStageWeightError.set('Weight must be > 0');
-      return;
-    }
-
-    const currentWeight = stage.weight ?? 10;
-    if (weight === currentWeight) {
-      this.cancelEditStageWeight();
-      return;
-    }
-
-    this.isSavingStageWeight = true;
-    this.roadmapService.updateStageWeight(stage.id, weight).subscribe({
-      next: () => {
-        this.isSavingStageWeight = false;
-        if (this.editingWeightStageId() === stage.id) {
-          this.cancelEditStageWeight();
-        }
-      },
-      error: (err) => {
-        this.isSavingStageWeight = false;
-        this.inlineStageWeightError.set(err.error?.message || err.message || 'Failed to update weight');
-      }
-    });
-  }
-
-  onPriorityStageChange(stage: RoadmapStage, newPriorityId: number | null): void {
-    const priorityId = (newPriorityId !== null && newPriorityId !== undefined && (newPriorityId as any) !== '')
-      ? Number(newPriorityId)
-      : null;
-
-    this.roadmapService.updateStage(stage.id, {
-      name: stage.name,
-      levelId: stage.levelId,
-      code: stage.code,
-      link: stage.link,
-      weight: stage.weight,
-      priorityStageId: priorityId
-    }).subscribe();
-  }
-
-  moveStageUp(level: Level, index: number): void {
-    if (index <= 0) return;
-    this.reorderStagesByIndex(level, index, index - 1);
-  }
-
-  moveStageDown(level: Level, index: number): void {
-    if (!level.stages || index >= level.stages.length - 1) return;
-    this.reorderStagesByIndex(level, index, index + 1);
-  }
-
-  private reorderStagesByIndex(level: Level, fromIndex: number, toIndex: number): void {
-    const current = this.roadmap();
-    if (!current) return;
-
-    const previousStages = [...level.stages];
-    const newStages = [...level.stages];
-    const [moved] = newStages.splice(fromIndex, 1);
-    newStages.splice(toIndex, 0, moved);
-
-    const reorderedWithPositions = newStages.map((stg, idx) => ({
-      ...stg,
-      position: idx + 1
-    }));
-
-    const updatedLevels = current.levels.map(lvl => {
-      if (lvl.id === level.id) {
-        return { ...lvl, stages: reorderedWithPositions };
-      }
-      return lvl;
-    });
-    this.roadmapService.roadmap.set({ ...current, levels: updatedLevels });
-
-    const payload = reorderedWithPositions.map(stg => ({
-      id: stg.id,
-      position: stg.position
-    }));
-
-    this.roadmapService.reorderStages(payload).subscribe({
-      error: () => {
-        const rolledBackLevels = current.levels.map(lvl => {
-          if (lvl.id === level.id) {
-            return { ...lvl, stages: previousStages };
-          }
-          return lvl;
-        });
-        this.roadmapService.roadmap.set({ ...current, levels: rolledBackLevels });
-      }
-    });
-  }
-
-  // --- Step Drag & Drop (Within Level + Cross-Level) ---
-
-  onStepDrop(event: CdkDragDrop<RoadmapStage[]>, targetLevel: Level): void {
-    const current = this.roadmap();
-    if (!current) return;
-
-    if (event.previousContainer === event.container) {
-      if (event.previousIndex === event.currentIndex) return;
-
-      const updatedStages = [...targetLevel.stages];
-      moveItemInArray(updatedStages, event.previousIndex, event.currentIndex);
-
-      const reorderedStages = updatedStages.map((stg, idx) => ({
-        ...stg,
-        position: idx + 1
-      }));
-
-      // Optimistic update
-      const updatedLevels = current.levels.map(lvl => {
-        if (lvl.id === targetLevel.id) {
-          return { ...lvl, stages: reorderedStages };
-        }
-        return lvl;
-      });
-      this.roadmapService.roadmap.set({ ...current, levels: updatedLevels });
-
-      const payload = reorderedStages.map(stg => ({
-        id: stg.id,
-        position: stg.position
-      }));
-
-      this.roadmapService.reorderStages(payload).subscribe({
-        error: () => this.roadmapService.loadRoadmap()
-      });
-    } else {
-      // Cross-Level Move
-      const sourceLevelId = Number(event.previousContainer.id.replace('level-steps-', ''));
-      const sourceLevel = current.levels.find(l => l.id === sourceLevelId);
-      if (!sourceLevel) return;
-
-      const sourceStages = [...sourceLevel.stages];
-      const targetStages = [...targetLevel.stages];
-      const draggedStage = sourceStages[event.previousIndex];
-
-      transferArrayItem(
-        sourceStages,
-        targetStages,
-        event.previousIndex,
-        event.currentIndex
-      );
-
-      const reorderedSource = sourceStages.map((s, idx) => ({ ...s, position: idx + 1 }));
-      const reorderedTarget = targetStages.map((s, idx) => ({
-        ...s,
-        levelId: targetLevel.id,
-        position: idx + 1
-      }));
-
-      // Optimistic update
-      const updatedLevels = current.levels.map(lvl => {
-        if (lvl.id === sourceLevel.id) return { ...lvl, stages: reorderedSource };
-        if (lvl.id === targetLevel.id) return { ...lvl, stages: reorderedTarget };
-        return lvl;
-      });
-      this.roadmapService.roadmap.set({ ...current, levels: updatedLevels });
-
-      // Update backend: update stage's levelId and position, then reorder target and source
-      this.roadmapService.updateStage(draggedStage.id, {
-        name: draggedStage.name,
-        levelId: targetLevel.id,
-        code: draggedStage.code,
-        link: draggedStage.link,
-        weight: draggedStage.weight,
-        position: event.currentIndex + 1,
-        priorityStageId: draggedStage.priorityStage?.id ?? null
-      }).subscribe({
-        next: () => {
-          if (reorderedTarget.length > 1) {
-            this.roadmapService.reorderStages(reorderedTarget.map(s => ({ id: s.id, position: s.position }))).subscribe();
-          }
-          if (reorderedSource.length > 0) {
-            this.roadmapService.reorderStages(reorderedSource.map(s => ({ id: s.id, position: s.position }))).subscribe();
-          }
-        },
-        error: () => this.roadmapService.loadRoadmap()
-      });
-    }
   }
 
   // --- Task Operations ---
 
-  openAddTaskDialog(stageId: number): void {
-    this.dialogMode.set({ kind: 'createTask', stageId });
+  openAddTaskDialog(phaseId: number): void {
+    this.dialogMode.set({ kind: 'createTask', phaseId });
   }
 
-  openEditTaskDialog(st: StageTask, stageId: number): void {
-    this.dialogMode.set({ kind: 'editTask', task: st.task, stageId });
+  openEditTaskDialog(task: Task): void {
+    this.dialogMode.set({ kind: 'editTask', task, phaseId: task.phaseId });
   }
 
-  removeTask(stageId: number, taskId: number): void {
-    if (confirm('Are you sure you want to remove this task from this step?')) {
-      this.roadmapService.removeTaskFromStage(stageId, taskId).subscribe();
-    }
-  }
-
-  toggleMainTask(stageId: number, st: StageTask): void {
-    const taskId = st.task?.id || st.taskId;
-    if (!taskId) return;
-
-    if (st.isMain) {
-      this.roadmapService.removeMainTask(stageId).subscribe();
+  toggleTaskActive(task: Task): void {
+    if (task.active) {
+      this.roadmapService.deactivateTask(task.id).subscribe({ error: () => {} });
     } else {
-      this.roadmapService.setMainTask(stageId, taskId).subscribe();
+      this.roadmapService.updateTask(task.id, {
+        phaseId: task.phaseId,
+        priorityId: task.priorityTask?.id ?? null,
+        code: task.code ?? null,
+        name: task.name ?? '',
+        description: task.description ?? null,
+        link: task.link ?? null,
+        weight: task.weight,
+        active: true
+      }).subscribe({ error: () => {} });
     }
   }
 
-  moveTaskUp(stage: RoadmapStage, index: number): void {
-    if (index <= 0) return;
-    this.reorderTasksByIndex(stage, index, index - 1);
-  }
-
-  moveTaskDown(stage: RoadmapStage, index: number): void {
-    if (!stage.tasks || index >= stage.tasks.length - 1) return;
-    this.reorderTasksByIndex(stage, index, index + 1);
-  }
-
-  private reorderTasksByIndex(stage: RoadmapStage, fromIndex: number, toIndex: number): void {
-    const current = this.roadmap();
-    if (!current) return;
-
-    const previousTasks = [...stage.tasks];
-    const newTasks = [...stage.tasks];
-    const [moved] = newTasks.splice(fromIndex, 1);
-    newTasks.splice(toIndex, 0, moved);
-
-    const reorderedWithPositions = newTasks.map((t, idx) => ({
-      ...t,
-      position: idx + 1
-    }));
-
-    const updatedLevels = current.levels.map(lvl => ({
-      ...lvl,
-      stages: lvl.stages.map(stg => {
-        if (stg.id === stage.id) {
-          return { ...stg, tasks: reorderedWithPositions };
-        }
-        return stg;
-      })
-    }));
-    this.roadmapService.roadmap.set({ ...current, levels: updatedLevels });
-
-    const payload = reorderedWithPositions.map(t => ({
-      taskId: (t.task?.id || t.taskId)!,
-      position: t.position
-    }));
-
-    this.roadmapService.reorderTasksInStage(stage.id, payload).subscribe({
-      error: () => {
-        const rolledBackLevels = current.levels.map(lvl => ({
-          ...lvl,
-          stages: lvl.stages.map(stg => {
-            if (stg.id === stage.id) {
-              return { ...stg, tasks: previousTasks };
-            }
-            return stg;
-          })
-        }));
-        this.roadmapService.roadmap.set({ ...current, levels: rolledBackLevels });
-      }
-    });
-  }
-
-  getTaskEditKey(st: StageTask): number {
-    return st.id || st.task?.id || st.taskId || 0;
-  }
-
-  private closeOtherWeightEditors(keep: 'level' | 'stage' | 'task'): void {
-    if (keep !== 'level' && !this.isSavingLevelWeight) {
-      this.cancelEditLevelWeight();
-    }
-    if (keep !== 'stage' && !this.isSavingStageWeight) {
-      this.cancelEditStageWeight();
-    }
-    if (keep !== 'task' && !this.isSavingTaskWeight) {
-      this.cancelEditTaskWeight();
+  deleteTask(id: number): void {
+    if (confirm('Are you sure you want to delete this task? (Blocked if trainees have recorded progress — deactivate instead.)')) {
+      this.roadmapService.deleteTask(id).subscribe({ error: () => {} });
     }
   }
 
-  private focusWeightInput(): void {
-    setTimeout(() => {
-      const input = document.querySelector<HTMLInputElement>('.weight-quick-input');
-      if (input) {
-        input.focus();
-        input.select();
-      }
-    }, 0);
-  }
-
-  onWeightKeydown(event: KeyboardEvent, onSave: () => void, onCancel: () => void): void {
-    if (event.key === 'Enter') {
-      event.preventDefault();
-      onSave();
-    } else if (event.key === 'Escape') {
-      event.preventDefault();
-      onCancel();
-    }
-  }
-
-  startEditTaskWeight(st: StageTask): void {
-    const editKey = this.getTaskEditKey(st);
-    if (!editKey) return;
+  startEditTaskWeight(task: Task): void {
     this.closeOtherWeightEditors('task');
-    this.editingWeightTaskId.set(editKey);
-    this.inlineTaskWeightValue.set(String(st.task?.weight ?? 1));
+    this.editingWeightTaskId.set(task.id);
+    this.inlineTaskWeightValue.set(String(task.weight ?? 10));
     this.inlineTaskWeightError.set(null);
     this.focusWeightInput();
   }
 
   cancelEditTaskWeight(): void {
     this.editingWeightTaskId.set(null);
-    this.inlineTaskWeightValue.set('1');
+    this.inlineTaskWeightValue.set('10');
     this.inlineTaskWeightError.set(null);
   }
 
   onTaskWeightInput(value: string): void {
     this.inlineTaskWeightValue.set(value);
-    if (this.inlineTaskWeightError()) {
-      this.inlineTaskWeightError.set(null);
-    }
+    if (this.inlineTaskWeightError()) this.inlineTaskWeightError.set(null);
   }
 
-  saveTaskWeight(stageId: number, st: StageTask): void {
-    const editKey = this.getTaskEditKey(st);
-    const taskId = st.task?.id || st.taskId;
-    if (!editKey || !taskId || this.editingWeightTaskId() !== editKey || this.isSavingTaskWeight) return;
-
+  saveTaskWeight(task: Task): void {
+    if (this.editingWeightTaskId() !== task.id || this.isSavingTaskWeight) return;
     const raw = String(this.inlineTaskWeightValue()).trim();
     const weight = Number(raw);
     if (!raw || isNaN(weight) || weight <= 0) {
       this.inlineTaskWeightError.set('Weight must be > 0');
       return;
     }
-
-    const currentWeight = st.task?.weight ?? 1;
-    if (weight === currentWeight) {
+    if (weight === (task.weight ?? 10)) {
       this.cancelEditTaskWeight();
       return;
     }
 
     this.isSavingTaskWeight = true;
-    this.taskService.updateTask(taskId, {
-      title: st.task.title,
-      description: st.task.description,
-      link: st.task.link,
-      weight,
-      active: st.task.active,
-      checkDefinitionIds: (st.task.checks || []).map(c => c.id)
-    }).subscribe({
-      next: (updated) => {
+    this.roadmapService.updateTaskWeight(task.id, weight).subscribe({
+      next: () => {
         this.isSavingTaskWeight = false;
-        const current = this.roadmap();
-        if (current) {
-          const updatedLevels = current.levels.map(lvl => ({
-            ...lvl,
-            stages: lvl.stages.map(stage => ({
-              ...stage,
-              tasks: stage.tasks.map(t => {
-                if ((t.task?.id || t.taskId) === taskId) {
-                  return { ...t, task: { ...t.task, weight: updated.weight ?? weight } };
-                }
-                return t;
-              })
-            }))
-          }));
-          this.roadmapService.roadmap.set({ ...current, levels: updatedLevels });
-        }
-        if (this.editingWeightTaskId() === editKey) {
-          this.cancelEditTaskWeight();
-        }
+        if (this.editingWeightTaskId() === task.id) this.cancelEditTaskWeight();
       },
       error: (err) => {
         this.isSavingTaskWeight = false;
@@ -879,93 +395,329 @@ export class RoadmapBuilderComponent implements OnInit {
     });
   }
 
-  // --- Task Drag & Drop (Within Step + Cross-Step) ---
+  onPriorityTaskChange(task: Task, newPriorityId: number | null): void {
+    const priorityId = (newPriorityId !== null && newPriorityId !== undefined && (newPriorityId as unknown) !== '')
+      ? Number(newPriorityId)
+      : null;
 
-  onTaskDrop(event: CdkDragDrop<StageTask[]>, targetStage: RoadmapStage): void {
+    this.roadmapService.updateTask(task.id, {
+      phaseId: task.phaseId,
+      priorityId,
+      code: task.code ?? null,
+      name: task.name ?? null,
+      description: task.description ?? null,
+      link: task.link ?? null,
+      weight: task.weight,
+      active: task.active
+    }).subscribe({ error: () => {} });
+  }
+
+  moveTaskUp(phase: Phase, index: number): void {
+    if (index <= 0) return;
+    this.reorderTasksByIndex(phase, index, index - 1);
+  }
+
+  moveTaskDown(phase: Phase, index: number): void {
+    if (!phase.tasks || index >= phase.tasks.length - 1) return;
+    this.reorderTasksByIndex(phase, index, index + 1);
+  }
+
+  private reorderTasksByIndex(phase: Phase, fromIndex: number, toIndex: number): void {
+    const current = this.roadmap();
+    if (!current) return;
+
+    const previousTasks = [...phase.tasks];
+    const newTasks = [...phase.tasks];
+    const [moved] = newTasks.splice(fromIndex, 1);
+    newTasks.splice(toIndex, 0, moved);
+
+    const reordered = newTasks.map((t, idx) => ({ ...t, position: idx + 1 }));
+    this.roadmapService.roadmap.set({
+      ...current,
+      phases: current.phases.map(p => p.id === phase.id ? { ...p, tasks: reordered } : p)
+    });
+
+    this.roadmapService.reorderTasks(reordered.map(t => ({ id: t.id, position: t.position }))).subscribe({
+      error: () => {
+        this.roadmapService.roadmap.set({
+          ...current,
+          phases: current.phases.map(p => p.id === phase.id ? { ...p, tasks: previousTasks } : p)
+        });
+      }
+    });
+  }
+
+  onTaskDrop(event: CdkDragDrop<Task[]>, targetPhase: Phase): void {
+    const current = this.roadmap();
+    if (!current) return;
+
+    if (event.previousContainer === event.container) {
+      if (event.previousIndex === event.currentIndex) return;
+      const updatedTasks = [...targetPhase.tasks];
+      moveItemInArray(updatedTasks, event.previousIndex, event.currentIndex);
+      const reordered = updatedTasks.map((t, idx) => ({ ...t, position: idx + 1 }));
+
+      this.roadmapService.roadmap.set({
+        ...current,
+        phases: current.phases.map(p => p.id === targetPhase.id ? { ...p, tasks: reordered } : p)
+      });
+
+      this.roadmapService.reorderTasks(reordered.map(t => ({ id: t.id, position: t.position }))).subscribe({
+        error: () => this.roadmapService.loadRoadmap()
+      });
+    } else {
+      const sourcePhaseId = Number(event.previousContainer.id.replace('phase-tasks-', ''));
+      const sourcePhase = current.phases.find(p => p.id === sourcePhaseId);
+      if (!sourcePhase) return;
+
+      const sourceTasks = [...sourcePhase.tasks];
+      const targetTasks = [...targetPhase.tasks];
+      const draggedTask = sourceTasks[event.previousIndex];
+
+      transferArrayItem(sourceTasks, targetTasks, event.previousIndex, event.currentIndex);
+
+      const reorderedSource = sourceTasks.map((t, idx) => ({ ...t, position: idx + 1 }));
+      const reorderedTarget = targetTasks.map((t, idx) => ({ ...t, phaseId: targetPhase.id, position: idx + 1 }));
+
+      this.roadmapService.roadmap.set({
+        ...current,
+        phases: current.phases.map(p => {
+          if (p.id === sourcePhase.id) return { ...p, tasks: reorderedSource };
+          if (p.id === targetPhase.id) return { ...p, tasks: reorderedTarget };
+          return p;
+        })
+      });
+
+      this.roadmapService.updateTask(draggedTask.id, {
+        phaseId: targetPhase.id,
+        priorityId: draggedTask.priorityTask?.id ?? null,
+        code: draggedTask.code ?? null,
+        name: draggedTask.name ?? null,
+        description: draggedTask.description ?? null,
+        link: draggedTask.link ?? null,
+        weight: draggedTask.weight,
+        position: event.currentIndex + 1,
+        active: draggedTask.active
+      }).subscribe({
+        next: () => {
+          if (reorderedTarget.length > 1) {
+            this.roadmapService.reorderTasks(reorderedTarget.map(t => ({ id: t.id, position: t.position }))).subscribe();
+          }
+          if (reorderedSource.length > 0) {
+            this.roadmapService.reorderTasks(reorderedSource.map(t => ({ id: t.id, position: t.position }))).subscribe();
+          }
+        },
+        error: () => this.roadmapService.loadRoadmap()
+      });
+    }
+  }
+
+  // --- Subtask Operations ---
+
+  canAddSubtask(task: Task): boolean {
+    return task.isContainer || (task.checks?.length ?? 0) === 0;
+  }
+
+  openAddSubtaskDialog(task: Task): void {
+    if (!this.canAddSubtask(task)) {
+      this.roadmapService.setError('Remove task-level checks from this task before adding subtasks.');
+      return;
+    }
+    this.dialogMode.set({ kind: 'createSubtask', taskId: task.id });
+  }
+
+  openEditSubtaskDialog(subtask: Subtask, taskId: number): void {
+    this.dialogMode.set({ kind: 'editSubtask', subtask, taskId });
+  }
+
+  toggleSubtaskActive(subtask: Subtask): void {
+    if (subtask.active) {
+      this.roadmapService.deactivateSubtask(subtask.id).subscribe({ error: () => {} });
+    } else {
+      this.roadmapService.updateSubtask(subtask.id, {
+        code: subtask.code ?? null,
+        title: subtask.title,
+        description: subtask.description ?? null,
+        link: subtask.link ?? null,
+        weight: subtask.weight,
+        active: true
+      }).subscribe({ error: () => {} });
+    }
+  }
+
+  deleteSubtask(taskId: number, subtaskId: number): void {
+    if (confirm('Are you sure you want to delete this subtask? (Blocked if trainees have recorded progress — deactivate instead.)')) {
+      this.roadmapService.deleteSubtask(taskId, subtaskId).subscribe({ error: () => {} });
+    }
+  }
+
+  toggleMainSubtask(taskId: number, subtask: Subtask): void {
+    if (subtask.isMain) {
+      this.roadmapService.removeMainSubtask(taskId).subscribe({ error: () => {} });
+    } else {
+      this.roadmapService.setMainSubtask(taskId, subtask.id).subscribe({ error: () => {} });
+    }
+  }
+
+  moveSubtaskUp(task: Task, index: number): void {
+    if (index <= 0) return;
+    this.reorderSubtasksByIndex(task, index, index - 1);
+  }
+
+  moveSubtaskDown(task: Task, index: number): void {
+    if (!task.subtasks || index >= task.subtasks.length - 1) return;
+    this.reorderSubtasksByIndex(task, index, index + 1);
+  }
+
+  private reorderSubtasksByIndex(task: Task, fromIndex: number, toIndex: number): void {
+    const current = this.roadmap();
+    if (!current) return;
+
+    const previousSubs = [...task.subtasks];
+    const newSubs = [...task.subtasks];
+    const [moved] = newSubs.splice(fromIndex, 1);
+    newSubs.splice(toIndex, 0, moved);
+
+    const reordered = newSubs.map((s, idx) => ({ ...s, position: idx + 1 }));
+    this.roadmapService.roadmap.set({
+      ...current,
+      phases: current.phases.map(p => ({
+        ...p,
+        tasks: p.tasks.map(t => t.id === task.id ? { ...t, subtasks: reordered } : t)
+      }))
+    });
+
+    this.roadmapService.reorderSubtasks(task.id, reordered.map(s => ({ subtaskId: s.id, position: s.position }))).subscribe({
+      error: () => {
+        this.roadmapService.roadmap.set({
+          ...current,
+          phases: current.phases.map(p => ({
+            ...p,
+            tasks: p.tasks.map(t => t.id === task.id ? { ...t, subtasks: previousSubs } : t)
+          }))
+        });
+      }
+    });
+  }
+
+  startEditSubtaskWeight(subtask: Subtask): void {
+    this.closeOtherWeightEditors('subtask');
+    this.editingWeightSubtaskId.set(subtask.id);
+    this.inlineSubtaskWeightValue.set(String(subtask.weight ?? 1));
+    this.inlineSubtaskWeightError.set(null);
+    this.focusWeightInput();
+  }
+
+  cancelEditSubtaskWeight(): void {
+    this.editingWeightSubtaskId.set(null);
+    this.inlineSubtaskWeightValue.set('1');
+    this.inlineSubtaskWeightError.set(null);
+  }
+
+  onSubtaskWeightInput(value: string): void {
+    this.inlineSubtaskWeightValue.set(value);
+    if (this.inlineSubtaskWeightError()) this.inlineSubtaskWeightError.set(null);
+  }
+
+  saveSubtaskWeight(subtask: Subtask): void {
+    if (this.editingWeightSubtaskId() !== subtask.id || this.isSavingSubtaskWeight) return;
+    const raw = String(this.inlineSubtaskWeightValue()).trim();
+    const weight = Number(raw);
+    if (!raw || isNaN(weight) || weight <= 0) {
+      this.inlineSubtaskWeightError.set('Weight must be > 0');
+      return;
+    }
+    if (weight === (subtask.weight ?? 1)) {
+      this.cancelEditSubtaskWeight();
+      return;
+    }
+
+    this.isSavingSubtaskWeight = true;
+    this.roadmapService.updateSubtaskWeight(subtask.id, weight).subscribe({
+      next: () => {
+        this.isSavingSubtaskWeight = false;
+        if (this.editingWeightSubtaskId() === subtask.id) this.cancelEditSubtaskWeight();
+      },
+      error: (err) => {
+        this.isSavingSubtaskWeight = false;
+        this.inlineSubtaskWeightError.set(err.error?.message || err.message || 'Failed to update weight');
+      }
+    });
+  }
+
+  onSubtaskDrop(event: CdkDragDrop<Subtask[]>, targetTask: Task): void {
     const current = this.roadmap();
     if (!current) return;
 
     if (event.previousContainer === event.container) {
       if (event.previousIndex === event.currentIndex) return;
 
-      const updatedTasks = [...targetStage.tasks];
-      moveItemInArray(updatedTasks, event.previousIndex, event.currentIndex);
+      const updatedSubs = [...targetTask.subtasks];
+      moveItemInArray(updatedSubs, event.previousIndex, event.currentIndex);
+      const reordered = updatedSubs.map((s, idx) => ({ ...s, position: idx + 1 }));
 
-      const reorderedTasks = updatedTasks.map((t, idx) => ({
-        ...t,
-        position: idx + 1
-      }));
+      this.roadmapService.roadmap.set({
+        ...current,
+        phases: current.phases.map(p => ({
+          ...p,
+          tasks: p.tasks.map(t => t.id === targetTask.id ? { ...t, subtasks: reordered } : t)
+        }))
+      });
 
-      // Optimistic update
-      const updatedLevels = current.levels.map(lvl => ({
-        ...lvl,
-        stages: lvl.stages.map(stg => {
-          if (stg.id === targetStage.id) {
-            return { ...stg, tasks: reorderedTasks };
-          }
-          return stg;
-        })
-      }));
-      this.roadmapService.roadmap.set({ ...current, levels: updatedLevels });
-
-      const payload = reorderedTasks.map(t => ({
-        taskId: (t.task?.id || t.taskId)!,
-        position: t.position
-      }));
-
-      this.roadmapService.reorderTasksInStage(targetStage.id, payload).subscribe({
+      this.roadmapService.reorderSubtasks(
+        targetTask.id,
+        reordered.map(s => ({ subtaskId: s.id, position: s.position }))
+      ).subscribe({
         error: () => this.roadmapService.loadRoadmap()
       });
     } else {
-      // Cross-Step Move
-      const sourceStageId = Number(event.previousContainer.id.replace('stage-tasks-', ''));
+      if (!this.canAddSubtask(targetTask)) {
+        this.roadmapService.setError('Cannot drop subtask into a Leaf Task that has task-level checks.');
+        return;
+      }
+
+      const sourceTaskId = Number(event.previousContainer.id.replace('task-subtasks-', ''));
       const draggedItem = event.previousContainer.data[event.previousIndex];
-      const taskId = (draggedItem.task?.id || draggedItem.taskId)!;
 
-      const sourceTasks = [...event.previousContainer.data];
-      const targetTasks = [...targetStage.tasks];
+      const sourceSubs = [...event.previousContainer.data];
+      const targetSubs = [...targetTask.subtasks];
+      transferArrayItem(sourceSubs, targetSubs, event.previousIndex, event.currentIndex);
 
-      transferArrayItem(
-        sourceTasks,
-        targetTasks,
-        event.previousIndex,
-        event.currentIndex
-      );
-
-      const reorderedSource = sourceTasks.map((t, idx) => ({ ...t, position: idx + 1 }));
-      const reorderedTarget = targetTasks.map((t, idx) => ({
-        ...t,
-        stageId: targetStage.id,
+      const reorderedSource = sourceSubs.map((s, idx) => ({ ...s, position: idx + 1 }));
+      const reorderedTarget = targetSubs.map((s, idx) => ({
+        ...s,
+        taskId: targetTask.id,
         position: idx + 1,
-        isMain: false
+        isMain: s.id === draggedItem.id ? false : s.isMain
       }));
 
-      // Optimistic update
-      const updatedLevels = current.levels.map(lvl => ({
-        ...lvl,
-        stages: lvl.stages.map(stg => {
-          if (stg.id === sourceStageId) return { ...stg, tasks: reorderedSource };
-          if (stg.id === targetStage.id) return { ...stg, tasks: reorderedTarget };
-          return stg;
-        })
-      }));
-      this.roadmapService.roadmap.set({ ...current, levels: updatedLevels });
+      this.roadmapService.roadmap.set({
+        ...current,
+        phases: current.phases.map(p => ({
+          ...p,
+          tasks: p.tasks.map(t => {
+            if (t.id === sourceTaskId) return { ...t, isContainer: reorderedSource.length > 0, subtasks: reorderedSource };
+            if (t.id === targetTask.id) return { ...t, isContainer: true, subtasks: reorderedTarget };
+            return t;
+          })
+        }))
+      });
 
-      this.roadmapService.moveTaskToStage(sourceStageId, taskId, {
-        targetStageId: targetStage.id,
+      this.roadmapService.moveSubtask(sourceTaskId, draggedItem.id, {
+        targetTaskId: targetTask.id,
         targetPosition: event.currentIndex + 1
       }).subscribe({
         next: () => {
           if (reorderedTarget.length > 1) {
-            this.roadmapService.reorderTasksInStage(
-              targetStage.id,
-              reorderedTarget.map(t => ({ taskId: (t.task?.id || t.taskId)!, position: t.position }))
+            this.roadmapService.reorderSubtasks(
+              targetTask.id,
+              reorderedTarget.map(s => ({ subtaskId: s.id, position: s.position }))
             ).subscribe();
           }
           if (reorderedSource.length > 0) {
-            this.roadmapService.reorderTasksInStage(
-              sourceStageId,
-              reorderedSource.map(t => ({ taskId: (t.task?.id || t.taskId)!, position: t.position }))
+            this.roadmapService.reorderSubtasks(
+              sourceTaskId,
+              reorderedSource.map(s => ({ subtaskId: s.id, position: s.position }))
             ).subscribe();
           }
         },
@@ -974,13 +726,11 @@ export class RoadmapBuilderComponent implements OnInit {
     }
   }
 
-  // --- Movement Column Toggle ---
+  // --- Movement Column & Side Panels ---
 
   toggleMovementColumn(): void {
     this.showMovementColumn.update(v => !v);
   }
-
-  // --- Priority Stages Panel Operations ---
 
   togglePriorityPanel(): void {
     this.showChecksPanel.set(false);
@@ -990,8 +740,6 @@ export class RoadmapBuilderComponent implements OnInit {
   closePriorityPanel(): void {
     this.showPriorityPanel.set(false);
   }
-
-  // --- Check Definitions Panel Operations ---
 
   toggleChecksPanel(): void {
     this.showPriorityPanel.set(false);
@@ -1046,7 +794,7 @@ export class RoadmapBuilderComponent implements OnInit {
   }
 
   deleteCheck(id: number): void {
-    if (!confirm('Delete this Check Definition? It will be removed from all tasks that use it.')) return;
+    if (!confirm('Delete this Check Definition? This is only allowed if it is not assigned to any tasks/subtasks and has no recorded trainee progress.')) return;
     this.isDeletingCheckId.set(id);
     this.checkDefService.delete(id).subscribe({
       next: () => this.isDeletingCheckId.set(null),
@@ -1057,9 +805,9 @@ export class RoadmapBuilderComponent implements OnInit {
     });
   }
 
-  startEditPriority(p: PriorityStage): void {
+  startEditPriority(p: PriorityTask): void {
     this.editingTarget.set({
-      kind: 'priorityStage',
+      kind: 'priorityTask',
       id: p.id,
       initialName: p.name,
       initialColor: p.color || '#88905D',
@@ -1078,7 +826,7 @@ export class RoadmapBuilderComponent implements OnInit {
       return;
     }
 
-    this.roadmapService.updatePriorityStage(id, {
+    this.roadmapService.updatePriorityTask(id, {
       name: val,
       color: this.inlineEditColor(),
       description: this.inlineEditDescription().trim() || null
@@ -1089,8 +837,8 @@ export class RoadmapBuilderComponent implements OnInit {
   }
 
   deletePriority(id: number): void {
-    if (confirm('Delete this priority tag? It will be unassigned from all associated steps.')) {
-      this.roadmapService.deletePriorityStage(id).subscribe();
+    if (confirm('Delete this priority tag? It will be unassigned from all associated tasks.')) {
+      this.roadmapService.deletePriorityTask(id).subscribe({ error: () => {} });
     }
   }
 
@@ -1101,7 +849,7 @@ export class RoadmapBuilderComponent implements OnInit {
       return;
     }
 
-    this.roadmapService.createPriorityStage({
+    this.roadmapService.createPriorityTask({
       name,
       color: this.newPriorityColor(),
       description: this.newPriorityDesc().trim() || null
@@ -1116,19 +864,44 @@ export class RoadmapBuilderComponent implements OnInit {
     });
   }
 
-  // --- Inline Edit Helpers ---
+  // --- Shared Helpers ---
+
+  private closeOtherWeightEditors(keep: 'phase' | 'task' | 'subtask'): void {
+    if (keep !== 'phase' && !this.isSavingPhaseWeight) this.cancelEditPhaseWeight();
+    if (keep !== 'task' && !this.isSavingTaskWeight) this.cancelEditTaskWeight();
+    if (keep !== 'subtask' && !this.isSavingSubtaskWeight) this.cancelEditSubtaskWeight();
+  }
+
+  private focusWeightInput(): void {
+    setTimeout(() => {
+      const input = document.querySelector<HTMLInputElement>('.weight-quick-input');
+      if (input) {
+        input.focus();
+        input.select();
+      }
+    }, 0);
+  }
+
+  onWeightKeydown(event: KeyboardEvent, onSave: () => void, onCancel: () => void): void {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      onSave();
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      onCancel();
+    }
+  }
 
   cancelEdit(): void {
     this.editingTarget.set(null);
     this.inlineEditValue.set('');
     this.inlineEditDescription.set('');
-    this.inlineEditCode.set('');
     this.inlineEditLink.set('');
     this.inlineEditWeight.set(10);
     this.inlineEditError.set(null);
-    this.cancelEditLevelWeight();
-    this.cancelEditStageWeight();
+    this.cancelEditPhaseWeight();
     this.cancelEditTaskWeight();
+    this.cancelEditSubtaskWeight();
   }
 
   onInlineKeydown(event: KeyboardEvent, onSave: () => void): void {
@@ -1141,13 +914,11 @@ export class RoadmapBuilderComponent implements OnInit {
     }
   }
 
-  getPriorityColor(priorityStage: PriorityStage | null | undefined): string {
-    return priorityStage?.color || 'transparent';
+  getPriorityColor(priorityTask: PriorityTask | null | undefined): string {
+    return priorityTask?.color || 'transparent';
   }
 
-  // --- Resource Modal Helpers ---
-
-  openResourceModal(type: 'newLevel' | 'editLevel' | 'newStage' | 'editStage', title: string, currentUrl?: string | null): void {
+  openResourceModal(type: 'newPhase' | 'editPhase', title: string, currentUrl?: string | null): void {
     this.resourceModalTarget.set({ type, title });
     this.resourceModalUrl.set(currentUrl || '');
   }
@@ -1161,17 +932,11 @@ export class RoadmapBuilderComponent implements OnInit {
     const target = this.resourceModalTarget();
     if (!target) return;
     const url = this.resourceModalUrl().trim();
-
-    if (target.type === 'newLevel') {
-      this.newLevelLink.set(url);
-    } else if (target.type === 'editLevel') {
-      this.inlineEditLink.set(url);
-    } else if (target.type === 'newStage') {
-      this.newStageLink.set(url);
-    } else if (target.type === 'editStage') {
+    if (target.type === 'newPhase') {
+      this.newPhaseLink.set(url);
+    } else {
       this.inlineEditLink.set(url);
     }
-
     this.closeResourceModal();
   }
 
@@ -1179,8 +944,6 @@ export class RoadmapBuilderComponent implements OnInit {
     this.resourceModalUrl.set('');
     this.saveResourceModal();
   }
-
-  // --- Compact Action Menu Helpers ---
 
   toggleActionMenu(key: string, event: MouseEvent): void {
     event.stopPropagation();
@@ -1193,31 +956,25 @@ export class RoadmapBuilderComponent implements OnInit {
     }
   }
 
-  /**
-   * Smart Stage Display Optimization:
-   * Returns true when a stage has no meaningful title (empty, null, or whitespace-only)
-   * AND contains exactly one task, and is not currently being inline-edited.
-   */
-  isSimplifiedStage(stage: RoadmapStage): boolean {
-    const hasEmptyTitle = !stage?.name || !stage.name.trim();
-    const hasSingleTask = (stage?.tasks?.length ?? 0) === 1;
-    const isEditingThisStage =
-      this.editingTarget()?.kind === 'stage' && this.editingTarget()?.id === stage?.id;
-    return hasEmptyTitle && hasSingleTask && !isEditingThisStage;
+  /** Legacy simplified display: unnamed migrated Container Task with exactly 1 Subtask. */
+  isSimplifiedTask(task: Task): boolean {
+    const hasEmptyTitle = !task?.name || !task.name.trim();
+    const hasSingleSubtask = (task?.subtasks?.length ?? 0) === 1;
+    return hasEmptyTitle && hasSingleSubtask;
   }
 
-  isLevelMenuOpen(level: Level): boolean {
+  isPhaseMenuOpen(phase: Phase): boolean {
     const key = this.openActionMenuKey();
     if (!key) return false;
-    if (key === 'level-' + level.id) return true;
-    return (level.stages || []).some(stage => this.isStageMenuOpen(stage));
+    if (key === 'phase-' + phase.id) return true;
+    return (phase.tasks || []).some(t => this.isTaskMenuOpen(t));
   }
 
-  isStageMenuOpen(stage: RoadmapStage): boolean {
+  isTaskMenuOpen(task: Task): boolean {
     const key = this.openActionMenuKey();
     if (!key) return false;
-    if (key === 'stage-' + stage.id) return true;
-    return (stage.tasks || []).some(st => key === 'task-' + st.id);
+    if (key === 'task-' + task.id) return true;
+    return (task.subtasks || []).some(s => key === 'subtask-' + s.id);
   }
 
   @HostListener('document:click', ['$event'])

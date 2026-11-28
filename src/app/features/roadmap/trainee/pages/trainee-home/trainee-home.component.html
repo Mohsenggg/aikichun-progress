@@ -101,43 +101,41 @@
             </span>
             <span class="metric-divider">•</span>
             <span class="metric-item metric-total">
-              <strong>{{ summary.totalTasksCount }}</strong> total tasks
+              <strong>{{ summary.totalTasksCount }}</strong> total items
             </span>
           </div>
         }
       </div>
     </header>
 
-    <!-- Levels Section -->
+    <!-- Phases Section -->
     <main class="levels-section">
       @if (isLoading() && !roadmap()) {
-        <!-- Shimmer Skeleton Loading -->
         <div class="skeleton-grid">
           <div class="skeleton-level-card"></div>
           <div class="skeleton-level-card"></div>
           <div class="skeleton-level-card"></div>
         </div>
-      } @else if (roadmap()?.levels && roadmap()!.levels.length > 0) {
+      } @else if (roadmap()?.phases && roadmap()!.phases.length > 0) {
         <div class="levels-grid">
-          @for (lvl of roadmap()!.levels; track lvl.id) {
+          @for (phase of roadmap()!.phases; track phase.id) {
             <div
               class="level-card"
-              [class.level-locked]="lvl.isLocked"
-              [class.level-completed]="lvl.progressPercentage >= 100"
-              (click)="openLevel(lvl)"
-              [attr.tabindex]="lvl.isLocked ? -1 : 0"
-              [attr.role]="lvl.isLocked ? 'region' : 'button'"
-              [attr.aria-disabled]="lvl.isLocked"
+              [class.level-locked]="phase.isLocked"
+              [class.level-completed]="phase.progressPercentage >= 100"
+              (click)="openPhase(phase)"
+              [attr.tabindex]="phase.isLocked ? -1 : 0"
+              [attr.role]="phase.isLocked ? 'region' : 'button'"
+              [attr.aria-disabled]="phase.isLocked"
             >
-              <!-- Card Main Row: left stats + right title -->
               <div class="level-card-main">
                 <div class="level-card-left-cluster">
                   <div class="level-progress-ring-box">
                     <app-progress-ring
-                      [percentage]="lvl.progressPercentage"
+                      [percentage]="phase.progressPercentage"
                       [size]="54"
                       [strokeWidth]="4.5"
-                      [color]="lvl.progressPercentage >= 100 ? '#84B067' : '#D6CC8F'"
+                      [color]="phase.progressPercentage >= 100 ? '#84B067' : '#D6CC8F'"
                       trackColor="rgba(214, 204, 143, 0.14)"
                       [textSize]="'11px'"
                     ></app-progress-ring>
@@ -148,30 +146,29 @@
                         <path d="m9 11 3 3L22 4"></path>
                         <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
                       </svg>
-                      <span>{{ levelTasksCount(lvl) }} Tasks</span>
+                      <span>{{ phaseWorkItemsCount(phase) }} Items</span>
                     </span>
                   </div>
                 </div>
 
                 <div class="level-card-body">
-                  <span class="level-number-badge">Level {{ lvl.position }}</span>
-                  <h3 class="level-card-title" dir="auto">{{ lvl.name }}</h3>
+                  <span class="level-number-badge">Phase {{ phase.position }}</span>
+                  <h3 class="level-card-title" dir="auto">{{ phase.name }}</h3>
                 </div>
               </div>
 
-              <!-- Card Footer (Enter CTA centered) -->
               <div class="level-card-footer">
-                @if (lvl.isLocked) {
+                @if (phase.isLocked) {
                   <div class="level-lock-badge">
                     <svg class="lock-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                       <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
                       <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
                     </svg>
-                    <span class="lock-text">Complete previous level to unlock</span>
+                    <span class="lock-text">Complete previous phase to unlock</span>
                   </div>
                 } @else {
                   <span class="level-enter-cta">
-                    <span>Enter Level</span>
+                    <span>Enter Phase</span>
                     <svg class="cta-arrow-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                       <line x1="5" y1="12" x2="19" y2="12"></line>
                       <polyline points="12 5 19 12 12 19"></polyline>
@@ -183,7 +180,6 @@
           }
         </div>
       } @else {
-        <!-- Empty Roadmap State -->
         <div class="empty-roadmap-card">
           <div class="empty-roadmap-icon-box">
             <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -192,47 +188,30 @@
             </svg>
           </div>
           <h3 class="empty-roadmap-title">No curriculum published yet</h3>
-          <p class="empty-roadmap-subtitle">Your coach has not assigned any progression levels to this roadmap yet.</p>
+          <p class="empty-roadmap-subtitle">Your coach has not assigned any progression phases to this roadmap yet.</p>
         </div>
       }
     </main>
 
-    <!-- Level Description Info Modal -->
-    @if (activeLevelInfoModal(); as modalLvl) {
-      <div class="modal-backdrop" (click)="closeLevelInfo()">
+    <!-- Phase Description Info Modal -->
+    @if (activePhaseInfoModal(); as modalPhase) {
+      <div class="modal-backdrop" (click)="closePhaseInfo()">
         <div class="modal-dialog" (click)="$event.stopPropagation()">
           <div class="modal-header">
             <div class="modal-title-group">
-              <span class="modal-level-badge">Level {{ modalLvl.position }}</span>
-              <h3 class="modal-title" dir="auto">{{ modalLvl.name }}</h3>
+              <span class="modal-level-badge">Phase {{ modalPhase.position }}</span>
+              <h3 class="modal-title" dir="auto">{{ modalPhase.name }}</h3>
             </div>
-            <button type="button" class="modal-close-btn" (click)="closeLevelInfo()" aria-label="Close modal">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <line x1="18" y1="6" x2="6" y2="18"></line>
-                <line x1="6" y1="6" x2="18" y2="18"></line>
-              </svg>
-            </button>
+            <button type="button" class="modal-close-btn" (click)="closePhaseInfo()" aria-label="Close modal">✕</button>
           </div>
 
           <div class="modal-body">
             <h4 class="modal-section-title">Overview & Objectives</h4>
-            <p class="modal-desc-text" dir="auto">
-              {{ modalLvl.description }}
-            </p>
+            <p class="modal-desc-text" dir="auto">{{ modalPhase.description }}</p>
 
-            @if (modalLvl.link) {
-              <a
-                [href]="modalLvl.link"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="modal-link-btn"
-              >
-                <span>Open Level Study Guide</span>
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
-                  <polyline points="15 3 21 3 21 9"></polyline>
-                  <line x1="10" y1="14" x2="21" y2="3"></line>
-                </svg>
+            @if (modalPhase.link) {
+              <a [href]="modalPhase.link" target="_blank" rel="noopener noreferrer" class="modal-link-btn">
+                <span>Open Phase Study Guide</span>
               </a>
             }
           </div>
