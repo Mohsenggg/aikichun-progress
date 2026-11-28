@@ -29,6 +29,19 @@
 
       <!-- Body: Create / Edit Form -->
       <form [formGroup]="itemForm" (ngSubmit)="submit()" class="dialog-body">
+        @if (isConvertingTaskToContainer) {
+          <div class="checks-section" style="margin-bottom: 0.25rem;">
+            <div class="checks-section-header">
+              <div class="checks-section-title-row">
+                <span class="checks-section-label">Automatic Conversion to Container Task</span>
+              </div>
+              <p class="checks-section-desc">
+                <strong>{{ convertingParentTaskName }}</strong> currently has no subtasks. Its details, assigned checks, and any trainee progress will be preserved as the <strong>Main Subtask</strong>, and the subtask below will be added as the second subtask.
+              </p>
+            </div>
+          </div>
+        }
+
         <div class="form-row">
           <div class="form-group" style="flex: 0 0 140px;">
             <label for="item-code" class="form-label">Code (optional)</label>
@@ -115,7 +128,7 @@
                 <input type="checkbox" formControlName="active" class="form-checkbox" />
                 <span>Active in system</span>
               </label>
-              @if (mode.kind === 'createSubtask') {
+              @if (mode.kind === 'createSubtask' && !isConvertingTaskToContainer) {
                 <label class="checkbox-label">
                   <input type="checkbox" formControlName="isMain" class="form-checkbox" />
                   <span>Main milestone subtask</span>

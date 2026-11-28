@@ -75,6 +75,16 @@ export class TaskFormDialogComponent implements OnChanges, OnInit {
     return this.mode?.kind === 'editTask' && (this.mode.task.hasSubtasks || (this.mode.task.subtasks?.length ?? 0) > 0);
   }
 
+  get isConvertingTaskToContainer(): boolean {
+    return this.mode?.kind === 'createSubtask'
+      && !!this.mode.parentTask
+      && (this.mode.parentTask.subtasks?.length ?? 0) === 0;
+  }
+
+  get convertingParentTaskName(): string {
+    return this.mode?.kind === 'createSubtask' ? (this.mode.parentTask?.name || '') : '';
+  }
+
   get dialogTitle(): string {
     if (!this.mode) return '';
     switch (this.mode.kind) {
@@ -92,7 +102,9 @@ export class TaskFormDialogComponent implements OnChanges, OnInit {
       case 'editTask': return this.isEditingTaskWithSubtasks
         ? 'Update task properties (checks are managed on its subtasks)'
         : 'Update task properties and check definitions';
-      case 'createSubtask': return 'Define a new subtask owned directly by this task';
+      case 'createSubtask': return this.isConvertingTaskToContainer
+        ? 'This task will be preserved as the Main Subtask, and your new subtask will be added alongside it'
+        : 'Define a new subtask owned directly by this task';
       case 'editSubtask': return 'Update subtask properties and check definitions';
     }
   }
@@ -335,7 +347,7 @@ export class TaskFormDialogComponent implements OnChanges, OnInit {
         description: v.description?.trim() || null,
         link: v.link?.trim() || null,
         weight: Number(v.weight),
-        isMain: Boolean(v.isMain),
+        isMain: this.isConvertingTaskToContainer ? false : Boolean(v.isMain),
         active: v.active ?? true,
         checkDefinitionIds
       };

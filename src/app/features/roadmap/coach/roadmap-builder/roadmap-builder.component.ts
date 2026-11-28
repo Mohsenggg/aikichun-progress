@@ -122,9 +122,9 @@ export class RoadmapBuilderComponent implements OnInit {
       .map(t => 'task-subtasks-' + t.id);
   });
 
-  /** Prevents dragging a Subtask onto a Task that already owns task-level checks. */
-  canDropSubtaskIntoTask(task: Task): (drag: CdkDrag<Subtask>) => boolean {
-    return () => task.hasSubtasks || (task.checks?.length ?? 0) === 0;
+  /** Any Task can accept a dragged Subtask (0-subtask Tasks convert automatically on the server). */
+  canDropSubtaskIntoTask(_task: Task): (drag: CdkDrag<Subtask>) => boolean {
+    return () => true;
   }
 
   // Computed Weight Percentages
@@ -517,16 +517,8 @@ export class RoadmapBuilderComponent implements OnInit {
 
   // --- Subtask Operations ---
 
-  canAddSubtask(task: Task): boolean {
-    return task.hasSubtasks || (task.checks?.length ?? 0) === 0;
-  }
-
   openAddSubtaskDialog(task: Task): void {
-    if (!this.canAddSubtask(task)) {
-      this.roadmapService.setError('Remove task-level checks from this task before adding subtasks.');
-      return;
-    }
-    this.dialogMode.set({ kind: 'createSubtask', taskId: task.id });
+    this.dialogMode.set({ kind: 'createSubtask', taskId: task.id, parentTask: task });
   }
 
   openEditSubtaskDialog(subtask: Subtask, taskId: number): void {
@@ -674,13 +666,9 @@ export class RoadmapBuilderComponent implements OnInit {
         error: () => this.roadmapService.loadRoadmap()
       });
     } else {
-      if (!this.canAddSubtask(targetTask)) {
-        this.roadmapService.setError('Cannot drop subtask into a Task that already has task-level checks.');
-        return;
-      }
-
       const sourceTaskId = Number(event.previousContainer.id.replace('task-subtasks-', ''));
       const draggedItem = event.previousContainer.data[event.previousIndex];
+      const targetWasEmpty = (targetTask.subtasks?.length ?? 0) === 0;
 
       const sourceSubs = [...event.previousContainer.data];
       const targetSubs = [...targetTask.subtasks];
@@ -694,24 +682,27 @@ export class RoadmapBuilderComponent implements OnInit {
         isMain: s.id === draggedItem.id ? false : s.isMain
       }));
 
-      this.roadmapService.roadmap.set({
-        ...current,
-        phases: current.phases.map(p => ({
-          ...p,
-          tasks: p.tasks.map(t => {
-            if (t.id === sourceTaskId) return { ...t, hasSubtasks: reorderedSource.length > 0, subtasks: reorderedSource };
-            if (t.id === targetTask.id) return { ...t, hasSubtasks: true, subtasks: reorderedTarget };
-            return t;
-          })
-        }))
-      });
+      // If target was empty, let moveSubtask hydrate the converted target (Main Subtask #1 + moved Subtask #2)
+      if (!targetWasEmpty) {
+        this.roadmapService.roadmap.set({
+          ...current,
+          phases: current.phases.map(p => ({
+            ...p,
+            tasks: p.tasks.map(t => {
+              if (t.id === sourceTaskId) return { ...t, hasSubtasks: reorderedSource.length > 0, subtasks: reorderedSource };
+              if (t.id === targetTask.id) return { ...t, hasSubtasks: true, subtasks: reorderedTarget };
+              return t;
+            })
+          }))
+        });
+      }
 
       this.roadmapService.moveSubtask(sourceTaskId, draggedItem.id, {
         targetTaskId: targetTask.id,
-        targetPosition: event.currentIndex + 1
+        targetPosition: targetWasEmpty ? 2 : event.currentIndex + 1
       }).subscribe({
         next: () => {
-          if (reorderedTarget.length > 1) {
+          if (!targetWasEmpty && reorderedTarget.length > 1) {
             this.roadmapService.reorderSubtasks(
               targetTask.id,
               reorderedTarget.map(s => ({ subtaskId: s.id, position: s.position }))

@@ -166,6 +166,6 @@ export type EditTarget =
 export type DialogMode =
   | { kind: 'createTask'; phaseId: number }
   | { kind: 'editTask'; task: Task; phaseId: number }
-  | { kind: 'createSubtask'; taskId: number }
+  | { kind: 'createSubtask'; taskId: number; parentTask?: Task }
   | { kind: 'editSubtask'; subtask: Subtask; taskId: number }
   | null;

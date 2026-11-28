@@ -371,8 +371,7 @@
                     </button>
                     <div class="action-menu-divider" role="separator"></div>
                     <button type="button" class="action-menu-item action-menu-item-add" role="menuitem"
-                      [disabled]="!canAddSubtask(task)"
-                      [title]="canAddSubtask(task) ? 'Add a Subtask' : 'Remove task-level checks before adding subtasks'"
+                      [title]="task.subtasks.length === 0 ? 'Convert task to container (preserving it as the Main Subtask) and add a new Subtask' : 'Add a Subtask'"
                       (click)="closeActionMenu(); openAddSubtaskDialog(task)">
                       <span>+ Add Subtask</span>
                     </button>

@@ -1,6 +1,6 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Observable, catchError, finalize, tap, throwError } from 'rxjs';
+import { Observable, catchError, finalize, map, of, switchMap, tap, throwError } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import {
   Roadmap,
@@ -424,11 +424,26 @@ export class RoadmapService {
   // --- Subtasks (1:N directly owned by Task) ---
 
   createSubtask(taskId: number, req: SubtaskCreateRequest): Observable<Subtask> {
+    const existingTask = this.findTaskInState(taskId);
+    const wasEmpty = !existingTask || (existingTask.subtasks?.length ?? 0) === 0;
+
     return this.http.post<Subtask>(`${this.base}/tasks/${taskId}/subtasks`, req).pipe(
-      tap((created) => {
+      switchMap((created) => {
+        if (wasEmpty) {
+          // Server converted the 0-subtask Task into a container with Main Subtask #1 + new Subtask #2
+          return this.http.get<Task>(`${this.base}/tasks/${taskId}`).pipe(
+            tap((hydratedTask) => this.replaceTaskInState(hydratedTask)),
+            map(() => created)
+          );
+        }
+
         const current = this.roadmap();
         if (current) {
-          const normalized: Subtask = { ...created, checks: created.checks || [] };
+          const normalized: Subtask = {
+            ...created,
+            isMain: Boolean(created.isMain ?? (created as unknown as { main?: boolean }).main ?? false),
+            checks: created.checks || []
+          };
           const updatedPhases = current.phases.map(ph => ({
             ...ph,
             tasks: ph.tasks.map(t => {
@@ -446,6 +461,7 @@ export class RoadmapService {
           }));
           this.roadmap.set({ ...current, phases: updatedPhases });
         }
+        return of(created);
       }),
       catchError(err => {
         this.setError(err);
@@ -557,10 +573,35 @@ export class RoadmapService {
   }
 
   moveSubtask(sourceTaskId: number, subtaskId: number, req: SubtaskMoveRequest): Observable<Subtask> {
+    const targetBefore = this.findTaskInState(req.targetTaskId);
+    const targetWasEmpty = sourceTaskId !== req.targetTaskId
+      && (!targetBefore || (targetBefore.subtasks?.length ?? 0) === 0);
+
     return this.http.put<Subtask>(`${this.base}/subtasks/${subtaskId}/move`, req).pipe(
-      tap((moved) => {
+      switchMap((moved) => {
+        if (targetWasEmpty) {
+          // Remove from source task and hydrate the converted target task (Main Subtask #1 + moved Subtask #2)
+          const current = this.roadmap();
+          if (current) {
+            const updatedPhases = current.phases.map(ph => ({
+              ...ph,
+              tasks: ph.tasks.map(t => {
+                if (t.id !== sourceTaskId) return t;
+                const remaining = t.subtasks.filter(s => s.id !== subtaskId);
+                return { ...t, hasSubtasks: remaining.length > 0, subtasks: remaining };
+              })
+            }));
+            this.roadmap.set({ ...current, phases: updatedPhases });
+          }
+
+          return this.http.get<Task>(`${this.base}/tasks/${req.targetTaskId}`).pipe(
+            tap((hydratedTarget) => this.replaceTaskInState(hydratedTarget)),
+            map(() => moved)
+          );
+        }
+
         const current = this.roadmap();
-        if (!current) return;
+        if (!current) return of(moved);
 
         let movedRef: Subtask | undefined;
         let updatedPhases = current.phases.map(ph => ({
@@ -605,12 +646,45 @@ export class RoadmapService {
         }));
 
         this.roadmap.set({ ...current, phases: updatedPhases });
+        return of(moved);
       }),
       catchError(err => {
         this.setError(err);
         return throwError(() => err);
       })
     );
+  }
+
+  private findTaskInState(taskId: number): Task | undefined {
+    const current = this.roadmap();
+    if (!current) return undefined;
+    for (const ph of current.phases) {
+      const found = ph.tasks.find(t => t.id === taskId);
+      if (found) return found;
+    }
+    return undefined;
+  }
+
+  private replaceTaskInState(hydratedTask: Task): void {
+    const current = this.roadmap();
+    if (!current) return;
+
+    const normalized: Task = {
+      ...hydratedTask,
+      hasSubtasks: Boolean(hydratedTask.hasSubtasks ?? ((hydratedTask.subtasks?.length ?? 0) > 0)),
+      checks: hydratedTask.checks || [],
+      subtasks: (hydratedTask.subtasks || []).map(sub => ({
+        ...sub,
+        isMain: Boolean(sub.isMain ?? (sub as unknown as { main?: boolean }).main ?? false),
+        checks: sub.checks || []
+      }))
+    };
+
+    const updatedPhases = current.phases.map(ph => ({
+      ...ph,
+      tasks: ph.tasks.map(t => t.id === normalized.id ? normalized : t)
+    }));
+    this.roadmap.set({ ...current, phases: updatedPhases });
   }
 
   setMainSubtask(taskId: number, subtaskId: number): Observable<Subtask> {
